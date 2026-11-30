@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* Mesma base visual do JáNaCaixa (creme, tinta, cards brancos com borda areia),
+   trocando o verde de marca pelo caramelo. Verde/vermelho/amarelo viram cores de status. */
+@theme {
+  --color-creme: #F8F4EA;
+  --color-areia: #F6E7C8;
+  --color-borda: #EDE4D3;
+  --color-tinta: #142028;
+  --color-suave: #4A5862;
+
+  --color-caramelo: #A85A1C;       /* botões e links (texto branco passa no contraste) */
+  --color-caramelo-esc: #7E4110;
+  --color-caramelo-vivo: #E08A2E;  /* ilustração / destaques */
+  --color-caramelo-claro: #FBE9D5;
+
+  --color-verde: #157A2E;
+  --color-verde-claro: #E6F2E9;
+  --color-vermelho: #B83A26;
+  --color-vermelho-claro: #F8E1DC;
+  --color-amarelo: #F5D23C;
+  --color-amarelo-claro: #FDF4CC;
+  --color-ceu: #CDEFFC;
+
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-logo: "Baloo 2", "Plus Jakarta Sans", sans-serif;
+
+  --shadow-card: 0 8px 24px rgba(20, 32, 40, 0.06);
+  --shadow-alto: 0 24px 60px rgba(20, 32, 40, 0.14);
+}
+
+html { background: var(--color-creme); }
+body {
+  @apply bg-creme font-sans text-tinta antialiased;
+}
+
+@utility card {
+  @apply rounded-3xl border-2 border-borda bg-white shadow-card;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-bold transition
+    focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-caramelo
+    disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primario { @apply btn bg-caramelo text-white hover:bg-caramelo-esc; }
+@utility btn-secundario { @apply btn border-2 border-borda bg-white text-tinta hover:border-caramelo; }
+@utility btn-perigo { @apply btn bg-vermelho text-white hover:brightness-90; }
+@utility pill {
+  @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold;
+}
+@utility campo {
+  @apply w-full rounded-xl border-2 border-borda bg-white px-4 py-2.5 text-tinta
+    placeholder:text-suave/60 focus:border-caramelo focus:outline-none;
+}
+@utility rotulo { @apply mb-1.5 block text-sm font-bold text-tinta; }
+@utility kicker { @apply text-sm font-extrabold tracking-[0.18em] text-caramelo uppercase; }
+
+@keyframes sobe {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sobe { animation: sobe 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes flutua {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.flutua { animation: flutua 4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sobe, .flutua { animation: none; }
+}
