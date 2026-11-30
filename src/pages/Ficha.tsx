@@ -158,7 +158,7 @@ function AbaAparencia({ cao }: { cao: Cao }) {
 function AbaSaude({ cao }: { cao: Cao }) {
   const st = statusVacinas(cao.vacinas)
   return (
-    <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.4fr_1fr]">
       <Bloco titulo="Carteira de vacinação">
         <div className="mb-4"><Pill className={VACINAS[st].cls}>{VACINAS[st].texto}</Pill></div>
         <div className="overflow-x-auto">
@@ -276,12 +276,13 @@ function AbaOrigem({ cao, liberado }: { cao: Cao; liberado: boolean }) {
   }
   const i = cao.interno
   const como = { resgatado_na_rua: 'Resgatado na rua', entregue_pelo_tutor: 'Entregue pelo tutor', transferido: 'Transferido de outro abrigo' }[i.comoChegou]
+  const estado = { saudavel: 'Saudável', machucado: 'Machucado', desnutrido: 'Desnutrido' }[i.estadoChegada]
   return (
     <Bloco titulo="Origem e local atual (visível só para a sua instituição)">
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Dado rotulo="Como chegou">{como}</Dado>
         <Dado rotulo="Onde foi encontrado">{i.localEncontrado}</Dado>
-        <Dado rotulo="Estado na chegada">{i.estadoChegada}</Dado>
+        <Dado rotulo="Estado na chegada">{estado}</Dado>
         <Dado rotulo="Quem resgatou/entregou">{i.resgatadoPor}</Dado>
         <Dado rotulo="Contato">{i.contatoResgate}</Dado>
         <Dado rotulo="Baia / local">{i.baia}</Dado>

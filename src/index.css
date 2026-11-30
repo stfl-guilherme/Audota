@@ -32,6 +32,7 @@
 html { background: var(--color-creme); }
 body {
   @apply bg-creme font-sans text-tinta antialiased;
+  overflow-x: clip; /* rede de segurança; as causas são corrigidas nas telas */
 }
 
 @utility card {

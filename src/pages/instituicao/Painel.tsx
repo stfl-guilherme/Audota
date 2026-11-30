@@ -48,7 +48,7 @@ export function PainelInstituicao() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_1.3fr]">
         <section className="card p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-xl font-extrabold"><Bell size={20} aria-hidden /> Alertas automáticos</h2>
@@ -80,7 +80,7 @@ export function PainelInstituicao() {
         </section>
 
         <section className="card p-6">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-extrabold">Cães da instituição</h2>
             <button className="btn-primario py-2 text-sm" disabled title="Fora do escopo da demonstração">+ Cadastrar cão</button>
           </div>

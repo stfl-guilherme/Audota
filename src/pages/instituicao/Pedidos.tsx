@@ -44,26 +44,26 @@ export function Pedidos() {
             const cao = lista.find((c) => c.id === p.caoId)
             const aberto = p.status === 'novo' || p.status === 'em_analise'
             return (
-              <li key={p.id} className="card grid gap-5 p-5 md:grid-cols-[auto_1fr_auto]">
+              <li key={p.id} className="card grid grid-cols-1 gap-5 p-5 md:grid-cols-[auto_1fr_auto]">
                 {cao && <RetratoCao cao={cao} className="h-24 w-24 rounded-2xl" />}
-                <div className="flex flex-col gap-2">
+                <div className="flex min-w-0 flex-col gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-xl font-extrabold">{p.adotante}</h2>
                     <span className="text-suave">quer adotar</span>
                     {cao && <Link to={`/caes/${cao.codigo}`} className="font-logo text-xl font-extrabold text-caramelo hover:underline">{cao.nome}</Link>}
                     <Pill className={PEDIDO[p.status].cls}>{PEDIDO[p.status].texto}</Pill>
                   </div>
-                  <p className="text-sm font-semibold text-suave">{p.protocolo} · enviado em {fmtData(p.criadoEm)} · identidade verificada</p>
+                  <p className="text-sm font-semibold break-words text-suave">{p.protocolo} · enviado em {fmtData(p.criadoEm)} · identidade verificada</p>
                   <div className="flex flex-wrap gap-2 text-sm">
                     <Pill className="bg-creme">{p.municipio}</Pill>
                     <Pill className="bg-creme">{p.moradia === 'casa' ? 'Casa' : 'Apartamento'} {p.imovel === 'proprio' ? 'própria' : 'alugada'}</Pill>
                     <Pill className="bg-creme">{p.temQuintal ? 'Com quintal' : 'Sem quintal'}</Pill>
                     <Pill className="bg-creme">Outros animais: {p.outrosAnimais || 'nenhum'}</Pill>
                   </div>
-                  <p className="rounded-2xl bg-creme px-4 py-3 font-medium">"{p.motivo}"</p>
+                  <p className="rounded-2xl bg-creme px-4 py-3 font-medium break-words">"{p.motivo}"</p>
                 </div>
                 {aberto && (
-                  <div className="flex flex-row gap-2 md:flex-col">
+                  <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
                     <button className="btn-primario bg-verde hover:bg-verde/85" onClick={() => pedidos.decidir(p.id, 'aprovado', sessao.nome)}>
                       <Check size={18} aria-hidden /> Aprovar
                     </button>
