@@ -8,13 +8,19 @@ stateDiagram-v2
     novo --> em_analise: ONG "analisar"
     novo --> aprovado: ONG aprova
     em_analise --> aprovado: ONG aprova
-    novo --> recusado: ONG recusa\nou outro pedido do cão foi aprovado
-    em_analise --> recusado: ONG recusa\nou outro pedido do cão foi aprovado
+    [*] --> em_espera: cidadão envia pedido\ne o cão já tem um aprovado
+    novo --> em_espera: outro pedido do cão foi aprovado
+    em_analise --> em_espera: outro pedido do cão foi aprovado
+    em_espera --> em_analise: o aprovado foi recusado\nou o adotante dele desistiu\n(alerta no painel da ONG)
+    em_espera --> recusado: adoção do cão concluída\n("Cão adotado por outra família")\nou ONG recusa
+    novo --> recusado: ONG recusa
+    em_analise --> recusado: ONG recusa
     aprovado --> recusado: ONG desfaz a aprovação
     novo --> cancelado: adotante desiste
     em_analise --> cancelado: adotante desiste
+    em_espera --> cancelado: adotante desiste
     aprovado --> cancelado: adotante desiste
-    aprovado --> concluido: adotante aceita o termo\nna retirada
+    aprovado --> concluido: ONG registra a entrega\n(data de entrega; termo aceito na versão atual)
     recusado --> [*]
     cancelado --> [*]
     concluido --> [*]
@@ -24,10 +30,13 @@ Efeitos colaterais (no código de serviço `adocoes/servicos.py`):
 
 | Transição | Efeito no cão | Outros efeitos |
 |---|---|---|
-| → `novo` | `disponivel` → `em_adocao` | Consentimentos gravados; e-mail para a ONG |
-| → `aprovado` | continua `em_adocao` | Outros pedidos abertos do cão → `recusado` (motivo automático); e-mail ao adotante |
+| → `novo` / `em_espera` (criação) | `disponivel` → `em_adocao` | Consentimentos gravados; e-mail para a ONG. Nasce `em_espera` se o cão já tem um `aprovado` |
+| → `aprovado` | continua `em_adocao` | Outros `novo`/`em_analise` do cão → `em_espera`; e-mail ao adotante e a quem ficou em espera |
+| `aprovado` → `recusado`/`cancelado` | continua `em_adocao` se houver em espera | `em_espera` → `em_analise` com `retornou_da_espera_em` (alerta no painel da ONG); e-mail a quem voltou |
 | → `recusado`/`cancelado` | se não sobrou pedido aberto: `em_adocao` → `disponivel` | e-mail ao adotante (na recusa) |
-| → `concluido` | → `adotado`, `adotado_em` = agora | Consentimento de conclusão; evento "adoção" na linha do tempo; **3 marcos criados** |
+| → `concluido` (pela ONG) | → `adotado`, `adotado_em` = agora | Grava `data_entrega` e `concluido_por`; evento "adoção" na linha do tempo; **3 marcos criados a partir da data de entrega**; `em_espera` → `recusado` ("Cão adotado por outra família") |
+
+Pedidos abertos (contam para "um pedido por cidadão e cão" e para liberar o cão): `novo`, `em_analise`, `em_espera`, `aprovado`. Se o Termo de Adoção mudou desde o aceite do pedido, `concluir` é bloqueado até o adotante aceitar a versão atual (`aceitar-termo/`).
 
 ## Situação do cão (`Cao.situacao`)
 
@@ -45,11 +54,11 @@ stateDiagram-v2
 
 ## Acompanhamento (`MarcoAcompanhamento`, situação calculada)
 
-Datas: `previsto` = conclusão + 1, 6 ou 12 meses. `abre_em` = previsto − `AUDOTA_ACOMPANHAMENTO_ANTECEDENCIA_DIAS` (7). `atrasa_em` = previsto + `AUDOTA_ACOMPANHAMENTO_TOLERANCIA_DIAS` (7).
+Datas: `previsto` = **data de entrega** + 1, 6 ou 12 meses. `abre_em` = previsto − `AUDOTA_ACOMPANHAMENTO_ANTECEDENCIA_DIAS` (7). `atrasa_em` = previsto + `AUDOTA_ACOMPANHAMENTO_TOLERANCIA_DIAS` (7).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> aguardando: adoção concluída\n(3 marcos criados)
+    [*] --> aguardando: ONG conclui a adoção\n(3 marcos criados)
     aguardando --> pendente: hoje ≥ abre_em\n(lembrete por e-mail)
     pendente --> atrasado: hoje > atrasa_em\n(aviso por e-mail + alerta no painel da ONG)
     pendente --> entregue: adotante envia relato + fotos/vídeos

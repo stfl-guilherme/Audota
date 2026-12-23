@@ -5,6 +5,12 @@ import type {
 export const fmtData = (iso?: string) =>
   iso ? new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
 
+/** Data AAAA-MM-DD no fuso do navegador (toISOString daria o dia seguinte à noite no Brasil). */
+export function dataLocalISO(d: Date | string = new Date()) {
+  const x = new Date(d)
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+}
+
 export const PORTE: Record<Porte, string> = { pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande' }
 
 export const SITUACAO: Record<Situacao, { texto: string; cls: string }> = {
@@ -29,6 +35,7 @@ export const CONVIVIO: Record<Convivio, { texto: string; cls: string }> = {
 export const PEDIDO: Record<StatusPedido, { texto: string; cls: string }> = {
   novo: { texto: 'Novo', cls: 'bg-caramelo-claro text-caramelo-esc' },
   em_analise: { texto: 'Em análise', cls: 'bg-amarelo-claro text-caramelo-esc' },
+  em_espera: { texto: 'Em espera', cls: 'bg-borda text-tinta' },
   aprovado: { texto: 'Aprovado', cls: 'bg-verde-claro text-verde' },
   recusado: { texto: 'Recusado', cls: 'bg-vermelho-claro text-vermelho' },
   cancelado: { texto: 'Cancelado', cls: 'bg-borda text-suave' },

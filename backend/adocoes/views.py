@@ -11,7 +11,7 @@ from core.utils import ip_da_requisicao
 
 from . import servicos
 from .models import PedidoAdocao
-from .serializers import ConclusaoSerializer, NovoPedidoSerializer, PedidoSerializer
+from .serializers import AceiteTermoSerializer, ConclusaoSerializer, NovoPedidoSerializer, PedidoSerializer
 
 
 class PedidosViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
@@ -29,7 +29,8 @@ class PedidosViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         return self.request.user.papel == Usuario.Papel.INSTITUICAO
 
     def get_queryset(self):
-        qs = PedidoAdocao.objects.select_related("cao", "adotante", "municipio").prefetch_related("cao__fotos")
+        qs = (PedidoAdocao.objects.select_related("cao", "adotante", "municipio", "concluido_por")
+              .prefetch_related("cao__fotos", "consentimentos"))
         u = self.request.user
         if self._eh_ong():
             return qs.filter(cao__instituicao_id=u.instituicao_id)
@@ -86,13 +87,23 @@ class PedidosViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         self._so(Usuario.Papel.CIDADAO)
         return self._executar(servicos.cancelar, self.get_object())
 
+    @action(detail=True, methods=["post"], url_path="aceitar-termo")
+    def aceitar_termo(self, request, pk=None):
+        """O adotante aceita a versão atual do Termo de Adoção (quando ela mudou depois do pedido)."""
+        self._so(Usuario.Papel.CIDADAO)
+        s = AceiteTermoSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        return self._executar(servicos.aceitar_termo_atual, self.get_object(),
+                              versao_termo=s.validated_data["aceite_termo_adocao"], ip=ip_da_requisicao(request))
+
     @action(detail=True, methods=["post"])
     def concluir(self, request, pk=None):
-        self._so(Usuario.Papel.CIDADAO)
+        """Só a ONG dona do cão conclui (D17); o queryset já esconde pedidos de outras ONGs (404)."""
+        self._so(Usuario.Papel.INSTITUICAO)
         s = ConclusaoSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        return self._executar(servicos.concluir, self.get_object(),
-                              versao_termo=s.validated_data["aceite_termo_adocao"], ip=ip_da_requisicao(request))
+        return self._executar(servicos.concluir, self.get_object(), request.user,
+                              data_entrega=s.validated_data.get("data_entrega"))
 
 
 class RelatorioAdocoesView(APIView):
@@ -103,7 +114,9 @@ class RelatorioAdocoesView(APIView):
     def get(self, request):
         qs = PedidoAdocao.objects.filter(status=PedidoAdocao.Status.CONCLUIDO).select_related("cao__municipio")
         return Response([
-            {"data": timezone.localtime(p.concluido_em).isoformat(), "municipio": p.cao.municipio.nome,
-             "dias_ate_adocao": max(0, (p.concluido_em - p.cao.cadastrado_em).days)}
+            {"data": (p.data_entrega or timezone.localdate(p.concluido_em)).isoformat(),
+             "municipio": p.cao.municipio.nome,
+             "dias_ate_adocao": max(0, ((p.data_entrega or timezone.localdate(p.concluido_em))
+                                        - timezone.localdate(p.cao.cadastrado_em)).days)}
             for p in qs
         ])

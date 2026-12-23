@@ -81,7 +81,7 @@ erDiagram
 | usuario | FK Usuario | **PROTECT** (prova de consentimento não some junto com a conta; exclusão de conta é anonimização, ver LGPD) |
 | documento | choice | `termos_uso`, `politica_privacidade`, `termo_adocao` |
 | versao | varchar(20) | versão aceita |
-| contexto | choice | `cadastro`, `pedido`, `conclusao` |
+| contexto | choice | `cadastro`, `pedido`, `conclusao` (registros antigos), `reaceite` (termo atualizado depois do pedido) |
 | pedido | FK PedidoAdocao, nulo | **PROTECT** |
 | ip | IP, nulo | |
 | aceito_em | datetime | automático |
@@ -116,12 +116,15 @@ erDiagram
 | adotante | FK Usuario | **PROTECT** |
 | municipio | FK Municipio | **PROTECT**; onde o adotante mora |
 | moradia, imovel, tem_quintal, outros_animais, motivo | | respostas do formulário |
-| status | choice | `novo`, `em_analise`, `aprovado`, `recusado`, `cancelado`, `concluido` |
+| status | choice | `novo`, `em_analise`, `em_espera`, `aprovado`, `recusado`, `cancelado`, `concluido` |
 | motivo_recusa | texto | |
 | decidido_por | FK Usuario, nulo | **SET_NULL** |
-| criado_em, decidido_em, concluido_em | datetime | |
+| criado_em, decidido_em, concluido_em | datetime | `concluido_em` = quando a ONG registrou a conclusão |
+| data_entrega | date, nulo | dia em que a ONG entregou o cão; base dos marcos (D17) |
+| concluido_por | FK Usuario, nulo | **SET_NULL**; membro da ONG que concluiu |
+| retornou_da_espera_em | datetime, nulo | saiu de `em_espera` e voltou para análise (alerta no painel, D18) |
 
-**Constraints:** um pedido **aberto** (`novo`, `em_analise`, `aprovado`) por par cão+adotante; no máximo um pedido `aprovado` por cão; no máximo um `concluido` por cão (devolução fora do piloto).
+**Constraints:** um pedido **aberto** (`novo`, `em_analise`, `em_espera`, `aprovado`) por par cão+adotante; no máximo um pedido `aprovado` por cão; no máximo um `concluido` por cão (devolução fora do piloto).
 
 ### `acompanhamentos.MarcoAcompanhamento`
 `adocao` FK PedidoAdocao **PROTECT**, `tipo` (`mes_1`, `mes_6`, `ano_1`), `previsto_para` (data), `entregue_em`, `relato`, `lembrete_enviado_em`, `aviso_atraso_enviado_em`. Constraint: único por (`adocao`, `tipo`).

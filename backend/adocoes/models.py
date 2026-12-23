@@ -14,11 +14,14 @@ class PedidoAdocao(models.Model):
         NOVO = "novo", "Novo"
         EM_ANALISE = "em_analise", "Em análise"
         APROVADO = "aprovado", "Aprovado"
+        # Outro pedido do mesmo cão está aprovado. Se aquela adoção não se concretizar, este volta
+        # para análise; se ela for concluída, este é recusado (docs/01-decisoes.md D18).
+        EM_ESPERA = "em_espera", "Em espera"
         RECUSADO = "recusado", "Recusado"
         CANCELADO = "cancelado", "Cancelado"
         CONCLUIDO = "concluido", "Adoção concluída"
 
-    ABERTOS = (Status.NOVO, Status.EM_ANALISE, Status.APROVADO)
+    ABERTOS = (Status.NOVO, Status.EM_ANALISE, Status.EM_ESPERA, Status.APROVADO)
 
     class Moradia(models.TextChoices):
         CASA = "casa", "Casa"
@@ -48,7 +51,17 @@ class PedidoAdocao(models.Model):
     )
     criado_em = models.DateTimeField(auto_now_add=True)
     decidido_em = models.DateTimeField(null=True, blank=True)
+    # Momento em que a ONG registrou a conclusão no sistema.
     concluido_em = models.DateTimeField(null=True, blank=True)
+    # Dia em que o cão foi entregue à família (informado pela ONG). Os marcos contam daqui.
+    data_entrega = models.DateField(null=True, blank=True)
+    # Membro da ONG que concluiu a adoção (SET_NULL: o registro fica se a conta sumir).
+    concluido_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # Preenchido quando o pedido sai de "em espera" e volta para análise porque a adoção
+    # aprovada não se concretizou: o painel da ONG mostra o alerta enquanto ele estiver em análise.
+    retornou_da_espera_em = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "pedido de adoção"
@@ -57,7 +70,7 @@ class PedidoAdocao(models.Model):
         constraints = [
             # Um cidadão não pode ter dois pedidos ABERTOS para o mesmo cão.
             models.UniqueConstraint(
-                fields=["cao", "adotante"], condition=Q(status__in=["novo", "em_analise", "aprovado"]),
+                fields=["cao", "adotante"], condition=Q(status__in=["novo", "em_analise", "em_espera", "aprovado"]),
                 name="um_pedido_aberto_por_cao_e_adotante",
             ),
             # Só um pedido aprovado (aguardando retirada) por cão.

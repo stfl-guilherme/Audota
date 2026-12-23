@@ -137,7 +137,10 @@ class Consentimento(models.Model):
     class Contexto(models.TextChoices):
         CADASTRO = "cadastro", "Cadastro"
         PEDIDO = "pedido", "Pedido de adoção"
+        # Usado até a conclusão passar para a ONG (D17); fica para os registros antigos.
         CONCLUSAO = "conclusao", "Conclusão da adoção"
+        # Adotante aceitou a versão nova do Termo de Adoção depois do pedido.
+        REACEITE = "reaceite", "Novo aceite (termo atualizado)"
 
     # PROTECT: a prova do consentimento não pode sumir junto com a conta (exclusão = anonimização).
     usuario = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name="consentimentos")

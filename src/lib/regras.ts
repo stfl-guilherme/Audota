@@ -67,7 +67,7 @@ export function dicasDeCuidado(cao: Cao): string[] {
 }
 
 export type Alerta = {
-  tipo: 'vacina_atrasada' | 'vacina_proxima' | 'vermifugo' | 'castracao' | 'pedido_novo' | 'pos_adocao'
+  tipo: 'vacina_atrasada' | 'vacina_proxima' | 'vermifugo' | 'castracao' | 'pedido_novo' | 'pos_adocao' | 'pedido_retornou'
   gravidade: 'alta' | 'media'
   caoId?: string
   texto: string

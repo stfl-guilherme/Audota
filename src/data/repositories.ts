@@ -61,8 +61,10 @@ export interface PedidosRepository {
   decidir(id: string, status: StatusPedido, responsavel: string, motivo?: string): Promise<void>
   /** (api) adotante desiste */
   cancelar(id: string): Promise<void>
-  /** (api) adotante conclui aceitando o termo na retirada */
-  concluir(id: string, versaoTermo: string): Promise<void>
+  /** (api) a ONG registra a entrega do cão e conclui a adoção. `dataEntrega` = AAAA-MM-DD (padrão: hoje). */
+  concluir(id: string, dataEntrega?: string): Promise<void>
+  /** (api) adotante aceita a versão atual do Termo de Adoção (quando mudou depois do pedido) */
+  aceitarTermo(id: string, versaoTermo: string): Promise<void>
 }
 
 export type NovaDenuncia = Omit<Denuncia, 'id' | 'protocolo' | 'criadoEm' | 'status' | 'historico' | 'fotos' | 'identidade'> & {

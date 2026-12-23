@@ -5,6 +5,7 @@ from contas.serializers import validar_versao
 from municipios.models import Municipio
 
 from .models import PedidoAdocao
+from .servicos import termo_desatualizado, versao_termo_aceita
 
 
 def resumo_cao(cao):
@@ -22,12 +23,24 @@ class PedidoSerializer(serializers.ModelSerializer):
     cao = serializers.SerializerMethodField()
     adotante = serializers.CharField(source="adotante.nome", read_only=True)
     municipio = serializers.SlugRelatedField(slug_field="nome", read_only=True)
+    concluido_por = serializers.CharField(source="concluido_por.nome", read_only=True, default=None)
+    versao_termo_aceita = serializers.SerializerMethodField()
+    # True quando o Termo de Adoção mudou depois do aceite: a ONG não conclui até o novo aceite.
+    termo_desatualizado = serializers.SerializerMethodField()
 
     class Meta:
         model = PedidoAdocao
         fields = ["id", "protocolo", "cao_id", "cao", "adotante", "municipio", "moradia", "imovel", "tem_quintal",
-                  "outros_animais", "motivo", "status", "motivo_recusa", "criado_em", "decidido_em", "concluido_em"]
+                  "outros_animais", "motivo", "status", "motivo_recusa", "criado_em", "decidido_em", "concluido_em",
+                  "data_entrega", "concluido_por", "retornou_da_espera_em", "versao_termo_aceita",
+                  "termo_desatualizado"]
         read_only_fields = fields
+
+    def get_versao_termo_aceita(self, p):
+        return versao_termo_aceita(p)
+
+    def get_termo_desatualizado(self, p):
+        return p.aberto and termo_desatualizado(p)
 
     def get_cao(self, p):
         return resumo_cao(p.cao)
@@ -64,6 +77,12 @@ class NovoPedidoSerializer(serializers.Serializer):
 
 
 class ConclusaoSerializer(serializers.Serializer):
+    """A ONG informa o dia da entrega (padrão: hoje). As regras de data ficam no serviço."""
+
+    data_entrega = serializers.DateField(required=False, allow_null=True)
+
+
+class AceiteTermoSerializer(serializers.Serializer):
     aceite_termo_adocao = serializers.CharField()
 
     def validate_aceite_termo_adocao(self, v):

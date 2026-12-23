@@ -133,6 +133,7 @@ export const pedidosLocal: PedidosRepository = {
   },
   cancelar: soNoModoApi,
   concluir: soNoModoApi,
+  aceitarTermo: soNoModoApi,
 }
 
 export const denunciasLocal: DenunciasRepository = {

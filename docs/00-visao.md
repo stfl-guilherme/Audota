@@ -18,7 +18,7 @@ O piloto precisa responder a uma pergunta prática: *o fluxo adoção → acompa
 | Ator | Como entra | O que faz |
 |---|---|---|
 | **Visitante** | Sem login | Vê a vitrine e a ficha pública dos cães. Lê como funciona, termos e privacidade. |
-| **Cidadão** | Conta própria: e-mail confirmado + CPF válido + telefone | Pede adoção, conclui a adoção aceitando o termo, envia o acompanhamento pós-adoção, faz denúncias e acompanha o status delas. Uma única conta serve para adoção e denúncia. |
+| **Cidadão** | Conta própria: e-mail confirmado + CPF válido + telefone | Pede adoção (aceitando o Termo de Adoção), envia o acompanhamento pós-adoção, faz denúncias e acompanha o status delas. Uma única conta serve para adoção e denúncia. |
 | **Instituição (ONG)** | Conta criada pela equipe Audota e vinculada à ONG | Cadastra e edita cães (com fotos), registra vacinas, vermífugo e castração, analisa pedidos, acompanha os marcos pós-adoção. Todos os membros da ONG têm a **mesma** permissão; o número de membros é livre. |
 | **Fiscal** | Conta criada pela equipe Audota e vinculada a um município | Recebe as denúncias do seu município, vê a identidade do denunciante (com registro em log de auditoria) e atualiza o status. |
 | **Administração (equipe Audota)** | Django Admin (`/admin/`) | Cria contas de ONG e fiscal, ativa municípios, corrige dados. Atua como **operadora** dos dados pessoais (ver `06-lgpd.md`). |
@@ -27,7 +27,7 @@ O piloto precisa responder a uma pergunta prática: *o fluxo adoção → acompa
 
 - 9 municípios da Quarta Colônia modelados; **somente São João do Polêsine ativo**. A interface lista só municípios ativos.
 - Uma única ONG cadastrada (o modelo já aceita várias).
-- Fluxo de adoção: pedido → em análise → aprovado/recusado → adoção concluída (aceite do termo). Sem taxa, sem visita domiciliar.
+- Fluxo de adoção: pedido → em análise → aprovado/recusado → adoção concluída pela ONG na entrega do cão. Pedidos concorrentes ficam em espera. Sem taxa, sem visita domiciliar.
 - Acompanhamento pós-adoção **obrigatório**: três marcos gerados automaticamente na conclusão, com envio de fotos e vídeos pelo adotante, painel da ONG com pendentes/entregues/atrasados e lembretes por e-mail.
 - Denúncias **nunca anônimas**: exigem login de cidadão, foto e localização, geram protocolo; identidade visível só ao fiscal, com log de quem viu.
 - Consentimentos versionados (Termos de Uso, Política de Privacidade, Termo de Adoção).

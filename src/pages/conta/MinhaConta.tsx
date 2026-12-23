@@ -74,11 +74,11 @@ function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
 }
 
 function ItemPedido({ p }: { p: PedidoAdocao }) {
-  const [concluindo, setConcluindo] = useState(false)
+  const [vendoTermo, setVendoTermo] = useState(false)
   const [aceite, setAceite] = useState(false)
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const aberto = p.status === 'novo' || p.status === 'em_analise' || p.status === 'aprovado'
+  const aberto = p.status === 'novo' || p.status === 'em_analise' || p.status === 'em_espera' || p.status === 'aprovado'
 
   async function rodar(acao: () => Promise<void>) {
     setOcupado(true); setErro('')
@@ -94,31 +94,35 @@ function ItemPedido({ p }: { p: PedidoAdocao }) {
             <Link to={`/caes/${p.cao?.codigo}`} className="font-logo text-2xl font-extrabold hover:text-caramelo">{p.cao?.nome}</Link>
             <Pill className={PEDIDO[p.status].cls}>{PEDIDO[p.status].texto}</Pill>
           </div>
-          <p className="text-sm font-semibold text-suave">{p.protocolo} · enviado em {fmtData(p.criadoEm)}{p.concluidoEm ? ` · adoção em ${fmtData(p.concluidoEm)}` : ''}</p>
+          <p className="text-sm font-semibold text-suave">{p.protocolo} · enviado em {fmtData(p.criadoEm)}{p.status === 'concluido' ? ` · entregue em ${fmtData(p.dataEntrega ?? p.concluidoEm ?? undefined)}` : ''}</p>
           {p.status === 'recusado' && p.motivoRecusa && <p className="mt-1 text-sm font-semibold">Motivo: {p.motivoRecusa}</p>}
-          {p.status === 'aprovado' && <p className="mt-1 font-bold text-verde">Aprovado! Combine a retirada com a instituição e, no dia, confirme aqui.</p>}
+          {p.status === 'em_espera' && <p className="mt-1 font-bold text-suave">Em espera: há outro pedido em andamento para este cão.</p>}
+          {p.status === 'aprovado' && <p className="mt-1 font-bold text-verde">Aprovado! Combine a retirada com a instituição. Ela registra a entrega no Audota e o acompanhamento começa a contar desse dia.</p>}
+          {p.termoDesatualizado && (
+            <p className="mt-1 font-bold text-caramelo-esc">O Termo de Adoção foi atualizado. Aceite a versão atual para a adoção poder ser concluída.</p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {p.status === 'aprovado' && !concluindo && <button className="btn-primario bg-verde hover:bg-verde/85" onClick={() => setConcluindo(true)}>Confirmar adoção</button>}
+          {p.termoDesatualizado && !vendoTermo && <button className="btn-primario" onClick={() => setVendoTermo(true)}>Ler o termo atualizado</button>}
           {aberto && (
             <button className="btn-secundario text-vermelho" disabled={ocupado} onClick={() => rodar(() => pedidos.cancelar(p.id))}>Desistir</button>
           )}
         </div>
       </div>
-      {concluindo && (
-        <div className="mt-4 rounded-2xl border-2 border-verde/40 bg-verde-claro/50 p-5">
-          <p className="mb-2 font-extrabold">Termo de Adoção Responsável</p>
+      {vendoTermo && p.termoDesatualizado && (
+        <div className="mt-4 rounded-2xl border-2 border-caramelo/40 bg-caramelo-claro/50 p-5">
+          <p className="mb-2 font-extrabold">Termo de Adoção Responsável (versão atual)</p>
           <ul className="mb-4 flex list-disc flex-col gap-1.5 pl-5 text-sm font-medium">{TERMO_ADOCAO.map((t) => <li key={t}>{t}</li>)}</ul>
           <label className="flex cursor-pointer items-start gap-3 font-bold">
             <input type="checkbox" className="mt-1 h-5 w-5 accent-caramelo" checked={aceite} onChange={(e) => setAceite(e.target.checked)} />
-            Recebi {p.cao?.nome} e me comprometo com este termo, inclusive com o envio de fotos ou vídeos em 1 mês, 6 meses e 1 ano.
+            Li e aceito a versão atual do Termo de Adoção, inclusive o envio de fotos ou vídeos em 1 mês, 6 meses e 1 ano.
           </label>
           <div className="mt-4 flex gap-2">
             <button className="btn-primario" disabled={!aceite || ocupado}
-              onClick={() => rodar(async () => pedidos.concluir(p.id, (await documentos.versoes()).termoAdocao))}>
-              Concluir adoção
+              onClick={() => rodar(async () => { await pedidos.aceitarTermo(p.id, (await documentos.versoes()).termoAdocao); setVendoTermo(false) })}>
+              Aceitar termo
             </button>
-            <button className="btn-secundario" onClick={() => setConcluindo(false)}>Agora não</button>
+            <button className="btn-secundario" onClick={() => setVendoTermo(false)}>Agora não</button>
           </div>
         </div>
       )}

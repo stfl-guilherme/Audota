@@ -61,7 +61,7 @@
 - Frontend: `QueroAdotarApi.tsx` (login real, perguntas, termo + privacidade com versão), `conta/MinhaConta.tsx` (dados com CPF mascarado, pedidos, desistir, confirmar adoção com aceite do termo), tela de pedidos da ONG com contato, motivo da recusa e filtro "Concluídos". Home calcula "adoções no último ano" pela vitrine pública no modo api.
 - Testes: `backend/adocoes/tests.py` (13), incluindo "um cidadão não vê o pedido de outro" e "outra ONG não vê".
 
-**Como testar:** como `cidadao2@audota.local`, abrir um cão disponível → "Quero adotar"; como `ong@audota.local`, aprovar em Pedidos; de volta como `cidadao2`, "Minha conta" → "Confirmar adoção".
+**Como testar:** como `cidadao2@audota.local`, abrir um cão disponível → "Quero adotar"; como `ong@audota.local`, aprovar em Pedidos; no mesmo Pedidos, "Concluir adoção" com a data de entrega (desde a correção D17 quem conclui é a ONG).
 
 ## Fase 7 — Acompanhamento pós-adoção ✅
 
@@ -102,3 +102,12 @@
 - Backend: 85 testes OK; `ruff check .` limpo (configuração do projeto em `backend/ruff.toml`); sem migrações pendentes.
 - Frontend: `npm run build` OK nos modos `local` e `api`; `npm run lint` sem erros (2 avisos antigos).
 - Relatório completo em `docs/RELATORIO-NOITE.md`.
+
+## Correção — conclusão pela ONG e pedidos em espera ✅
+
+- **D17:** `concluir/` passou a ser da ONG dona do cão, com `data_entrega` (padrão hoje; nem futura nem anterior à aprovação) e `concluido_por`. Marcos contam da data de entrega. Termo de Adoção atualizado desde o aceite bloqueia a conclusão até o adotante usar `aceitar-termo/` em "Minha conta".
+- **D18:** status `em_espera`. Aprovar coloca os outros pedidos em espera; desfazer a aprovação ou desistência do aprovado devolve para análise (alerta no painel da ONG); concluir recusa os em espera ("Cão adotado por outra família").
+- Migrations `adocoes/0003` (com preenchimento de `data_entrega` das adoções antigas) e `contas/0002` (contexto `reaceite`).
+- Frontend: botão de concluir + data de entrega em Pedidos (ONG), filtro "Em espera", "Desfazer aprovação"; Minha conta sem botão de concluir, com aviso de espera e aceite do termo atualizado.
+
+**Como testar:** o seed já tem um pedido de `cidadao@audota.local` para a Paçoca; como `cidadao2@audota.local`, pedir a Paçoca também; como `ong@audota.local`, aprovar o de `cidadao@` (o de `cidadao2@` fica "Em espera"), "Desfazer aprovação" (o outro volta com alerta no Painel) e, aprovando de novo, "Concluir adoção" com a data de entrega.

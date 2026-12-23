@@ -19,8 +19,11 @@ class EnvioInvalido(Exception):
 
 
 def criar_marcos(adocao):
-    """Chamado na conclusão da adoção. Datas por meses de calendário a partir do dia da conclusão."""
-    base = timezone.localdate(adocao.concluido_em)
+    """
+    Chamado na conclusão da adoção. Datas por meses de calendário a partir da DATA DE ENTREGA
+    do cão à família (informada pela ONG), não do dia em que o sistema registrou a conclusão.
+    """
+    base = adocao.data_entrega or timezone.localdate(adocao.concluido_em)
     for tipo, meses in MarcoAcompanhamento.MESES.items():
         MarcoAcompanhamento.objects.get_or_create(
             adocao=adocao, tipo=tipo, defaults={"previsto_para": somar_meses(base, meses)}

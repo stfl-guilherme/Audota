@@ -47,7 +47,7 @@ class MarcoSerializer(serializers.ModelSerializer):
 
     def get_adocao(self, m):
         a = m.adocao
-        return {"id": a.id, "protocolo": a.protocolo, "concluido_em": a.concluido_em,
+        return {"id": a.id, "protocolo": a.protocolo, "concluido_em": a.concluido_em, "data_entrega": a.data_entrega,
                 "adotante": a.adotante.nome, "cao": resumo_cao(a.cao)}
 
     def get_midias(self, m):

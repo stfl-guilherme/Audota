@@ -31,15 +31,13 @@ class Base(TestCase):
                                 dados=dict(municipio=fab.municipio(), moradia="casa", imovel="proprio",
                                            tem_quintal=True, outros_animais="", motivo="Quero muito adotar."))
         adocao.aprovar(p, self.membro)
-        with self.captureOnCommitCallbacks(execute=False):
-            adocao.concluir(p, versao_termo=VERSOES["termo_adocao"], ip="127.0.0.1")
+        entrega = timezone.localdate() - timedelta(days=dias_atras)
         if dias_atras:
-            # Simula uma adoção antiga recriando as datas dos marcos.
-            PedidoAdocao.objects.filter(pk=p.pk).update(concluido_em=timezone.now() - timedelta(days=dias_atras))
-            p.refresh_from_db()
-            MarcoAcompanhamento.objects.filter(adocao=p).delete()
-            from .servicos import criar_marcos
-            criar_marcos(p)
+            # Simula uma adoção antiga: a aprovação vem antes da entrega e os marcos contam da entrega.
+            PedidoAdocao.objects.filter(pk=p.pk).update(decidido_em=timezone.now() - timedelta(days=dias_atras + 1))
+        with self.captureOnCommitCallbacks(execute=False):
+            adocao.concluir(p, self.membro, data_entrega=entrega)
+        p.refresh_from_db()
         return p
 
     def como(self, u):

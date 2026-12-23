@@ -1,17 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Mail, MessageCircle, Phone, X } from 'lucide-react'
+import { Check, Clock, Mail, MessageCircle, PartyPopper, Phone, RotateCcw, X } from 'lucide-react'
 import { useSessao } from '../../auth/sessao'
 import { MODO, caes, pedidos } from '../../data'
 import type { PedidoAdocao, StatusPedido } from '../../domain/types'
 import { formatarTelefone } from '../../lib/cpf'
-import { PEDIDO, fmtData, mensagemDeErro } from '../../lib/rotulos'
+import { PEDIDO, dataLocalISO, fmtData, mensagemDeErro } from '../../lib/rotulos'
 import { Alerta } from '../../components/formulario'
 import { useDados } from '../../lib/useDados'
 import { Carregando, Pill, RetratoCao, Titulo, Vazio } from '../../components/visuais'
 
 const FILTROS: { id: 'abertos' | StatusPedido | 'todos'; txt: string }[] = [
-  { id: 'abertos', txt: 'Em aberto' }, { id: 'aprovado', txt: 'Aprovados' }, { id: 'recusado', txt: 'Recusados' }, { id: 'concluido', txt: 'Concluídos' }, { id: 'todos', txt: 'Todos' },
+  { id: 'abertos', txt: 'Em aberto' }, { id: 'aprovado', txt: 'Aprovados' }, { id: 'em_espera', txt: 'Em espera' }, { id: 'recusado', txt: 'Recusados' }, { id: 'concluido', txt: 'Concluídos' }, { id: 'todos', txt: 'Todos' },
 ]
 
 export function Pedidos() {
@@ -42,7 +42,7 @@ export function Pedidos() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <Titulo kicker="Instituição" titulo="Pedidos de adoção" texto={MODO === 'api' ? 'Analise, converse com a pessoa e aprove ou recuse. Aprovar recusa os outros pedidos do mesmo cão; a adoção só termina quando a família confirma a retirada aceitando o termo.' : 'Analise, converse com a pessoa e aprove ou recuse. Ao aprovar, o cão passa para adotado e a retirada fica registrada.'} />
+      <Titulo kicker="Instituição" titulo="Pedidos de adoção" texto={MODO === 'api' ? 'Analise, converse com a pessoa e aprove ou recuse. Aprovar coloca os outros pedidos do mesmo cão em espera; quando a família retirar o cão, registre aqui a data de entrega para concluir a adoção.' : 'Analise, converse com a pessoa e aprove ou recuse. Ao aprovar, o cão passa para adotado e a retirada fica registrada.'} />
       <div className="mb-6 flex flex-wrap gap-2">
         {FILTROS.map((f) => (
           <button key={f.id} onClick={() => setFiltro(f.id)} aria-pressed={filtro === f.id}
@@ -80,10 +80,23 @@ export function Pedidos() {
                     </p>
                   )}
                   {p.status === 'recusado' && p.motivoRecusa && <p className="text-sm font-semibold">Motivo da recusa: {p.motivoRecusa}</p>}
-                  {p.status === 'aprovado' && <p className="text-sm font-bold text-verde">Aguardando a família retirar o cão e confirmar a adoção pelo Audota.</p>}
+                  {p.status === 'em_analise' && p.retornouDaEsperaEm && (
+                    <p className="flex items-center gap-2 rounded-xl bg-amarelo-claro px-3 py-2 text-sm font-bold text-caramelo-esc">
+                      <RotateCcw size={16} aria-hidden /> Voltou para análise em {fmtData(p.retornouDaEsperaEm)}: a adoção aprovada deste cão não se concretizou.
+                    </p>
+                  )}
+                  {p.status === 'em_espera' && (
+                    <p className="flex items-center gap-2 text-sm font-bold text-suave">
+                      <Clock size={16} aria-hidden /> Em espera: há outro pedido aprovado para este cão. Volta para análise se aquela adoção não se concretizar.
+                    </p>
+                  )}
+                  {p.status === 'concluido' && (
+                    <p className="text-sm font-semibold text-suave">Entregue em {fmtData(p.dataEntrega ?? p.concluidoEm ?? undefined)}{p.concluidoPor ? ` · registrado por ${p.concluidoPor}` : ''}</p>
+                  )}
+                  {p.status === 'aprovado' && MODO === 'api' && recusando !== p.id && <ConcluirAdocao p={p} aoErro={setErro} />}
                   {recusando === p.id && (
                     <div className="flex flex-col gap-2 rounded-2xl border-2 border-vermelho/30 bg-vermelho-claro/40 p-3">
-                      <label className="rotulo" htmlFor={`motivo-${p.id}`}>Motivo (a pessoa vai ver)</label>
+                      <label className="rotulo" htmlFor={`motivo-${p.id}`}>{p.status === 'aprovado' ? 'Por que a adoção não vai acontecer? (a pessoa vai ver; os pedidos em espera voltam para análise)' : 'Motivo (a pessoa vai ver)'}</label>
                       <textarea id={`motivo-${p.id}`} rows={2} className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
                       <div className="flex gap-2">
                         <button className="btn-perigo py-2" onClick={() => decidir(p, 'recusado', motivo)}>Confirmar recusa</button>
@@ -114,11 +127,54 @@ export function Pedidos() {
                     </button>
                   </div>
                 )}
+                {MODO === 'api' && (p.status === 'em_espera' || p.status === 'aprovado') && recusando !== p.id && (
+                  <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
+                    <button className="btn-secundario text-vermelho" onClick={() => setRecusando(p.id)}>
+                      <X size={18} aria-hidden /> {p.status === 'aprovado' ? 'Desfazer aprovação' : 'Recusar'}
+                    </button>
+                  </div>
+                )}
               </li>
             )
           })}
         </ul>
       )}
+    </div>
+  )
+}
+
+/**
+ * A ONG conclui a adoção quando entrega o cão (docs/01-decisoes.md D17). A data de entrega vale para
+ * os marcos de acompanhamento: não pode ser futura nem anterior à aprovação (a API confere de novo).
+ */
+function ConcluirAdocao({ p, aoErro }: { p: PedidoAdocao; aoErro: (m: string) => void }) {
+  const hoje = dataLocalISO()
+  const minimo = p.decididoEm ? dataLocalISO(p.decididoEm) : undefined
+  const [data, setData] = useState(hoje)
+  const [ocupado, setOcupado] = useState(false)
+
+  async function concluir() {
+    setOcupado(true); aoErro('')
+    try { await pedidos.concluir(p.id, data) } catch (e) { aoErro(mensagemDeErro(e)) } finally { setOcupado(false) }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 rounded-2xl border-2 border-verde/40 bg-verde-claro/50 p-4">
+      <p className="text-sm font-bold text-verde">Aprovado. Quando a família retirar o cão, registre a entrega para concluir a adoção.</p>
+      {p.termoDesatualizado && (
+        <Alerta>O Termo de Adoção foi atualizado depois do pedido. A família precisa aceitar a versão atual em "Minha conta" antes de a adoção ser concluída.</Alerta>
+      )}
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-col gap-1">
+          <label className="rotulo" htmlFor={`entrega-${p.id}`}>Data de entrega</label>
+          <input id={`entrega-${p.id}`} type="date" required className="campo" min={minimo} max={hoje}
+            value={data} onChange={(e) => setData(e.target.value)} />
+        </div>
+        <button className="btn-primario bg-verde hover:bg-verde/85" disabled={ocupado || !data || p.termoDesatualizado} onClick={concluir}>
+          <PartyPopper size={18} aria-hidden /> Concluir adoção
+        </button>
+      </div>
+      <p className="text-xs font-semibold text-suave">Os acompanhamentos de 1 mês, 6 meses e 1 ano contam a partir desta data.</p>
     </div>
   )
 }

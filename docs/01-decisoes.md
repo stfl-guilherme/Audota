@@ -15,13 +15,15 @@ Legenda: **Decidido (cliente)** = veio do cliente, não reabrir. **Decidido (té
 | D07 | Sigilo do denunciante | Decidido (cliente) | Identidade visível só ao fiscal; nunca à ONG nem ao denunciado; acesso registrado em log | Proteção contra retaliação + rastreabilidade. |
 | D08 | Acompanhamento do denunciante | Decidido (cliente) | O denunciante vê o status da própria denúncia | Transparência para quem denunciou. |
 | D09 | Taxa de adoção | Decidido (cliente) | Sem taxa | Plataforma gratuita. |
-| D10 | Fluxo de adoção | Decidido (cliente) | pedido → em análise → aprovado/recusado → concluída (aceite do termo) | Fluxo da ONG. |
+| D10 | Fluxo de adoção | Decidido (cliente) | pedido → em análise → aprovado/recusado → concluída (a ONG registra a entrega) | Fluxo da ONG. O aceite do Termo de Adoção é feito pelo adotante no pedido. |
 | D11 | Visita domiciliar | Decidido (cliente) | Não existe | Fora da capacidade da ONG. |
 | D12 | Acompanhamento pós-adoção | Decidido (cliente) | Obrigatório, 3 marcos (1º mês, 6º mês, 1 ano), fotos e vídeos | Compromisso do termo de adoção. |
 | D13 | Limite de upload | Decidido (cliente) | Configurável; imagem 10 MB, vídeo 50 MB | Equilíbrio entre qualidade e custo de armazenamento. |
 | D14 | Municípios | Decidido (cliente) | 9 modelados, só São João do Polêsine ativo; a interface lista só os ativos | Piloto em um município, crescimento sem migração. |
 | D15 | Fora do piloto | Decidido (cliente) | Rede social, gov.br, pagamentos | Foco. |
 | D16 | Stack | Decidido (cliente) | Django + DRF + PostgreSQL; React atual | Conhecimento da equipe. |
+| D17 | Conclusão da adoção | Decidido (cliente) | Quem conclui é a **ONG dona do cão**, só com o pedido `aprovado`, informando a **data de entrega** (padrão hoje; nem futura nem anterior à aprovação). Fica registrado quem concluiu. Os marcos de acompanhamento contam da data de entrega. O aceite do Termo de Adoção continua sendo do adotante, no pedido; se a versão do termo mudou, a ONG só conclui depois de o adotante aceitar a versão atual | Antes, o adotante podia marcar o cão como adotado sem ter retirado e os marcos contavam de uma data falsa. Substitui a antiga T16. |
+| D18 | Pedidos concorrentes | Decidido (cliente) | Ao aprovar um pedido, os outros pedidos abertos do mesmo cão vão para `em_espera` (não são recusados). Se o aprovado for recusado, cancelado ou o adotante desistir, os em espera voltam para `em_analise` e a ONG é alertada no painel. Na conclusão, os em espera viram `recusado` ("Cão adotado por outra família"). Pedido novo para cão com aprovado entra direto em `em_espera` | Se a adoção aprovada não se concretizar, os outros interessados não foram dispensados. Substitui a antiga T17. |
 
 ## Técnicas
 
@@ -42,13 +44,13 @@ Legenda: **Decidido (cliente)** = veio do cliente, não reabrir. **Decidido (té
 | T13 | CPF | Decidido (técnico) | Guardado só com dígitos, único; exibido mascarado (`***.456.789-**`) em todo lugar, inclusive no Admin; completo só para o fiscal na tela da denúncia | Pedido do cliente + minimização (LGPD). |
 | T14 | Dados internos do cão | Decidido (técnico) | Campos `interno_*` no próprio cão; o serializer público usa **lista fechada** de campos e há teste que garante a ausência | Um teste cobre o risco melhor do que uma tabela separada. |
 | T15 | Linha do tempo | Decidido (técnico) | Eventos criados pelo código de serviço (cadastro, vacina aplicada, vermífugo, castração, mudança de situação, adoção, acompanhamento) + eventos manuais da ONG | Explícito e fácil de ler (sem *signals* escondidos). |
-| T16 | Conclusão da adoção | Decidido (técnico) | Quem conclui é o **adotante**, aceitando o termo (versão vigente) depois da aprovação | O aceite é um ato do adotante. Ver dúvida em `PENDENCIAS.md`. |
-| T17 | Outros pedidos ao aprovar | Decidido (técnico) | Ao aprovar um pedido, os outros pedidos em aberto do mesmo cão são recusados automaticamente | Comportamento do protótipo; evita fila esquecida. |
-| T18 | Marcos | Decidido (técnico) | Datas por meses de calendário (1, 6 e 12 meses após a conclusão). Envio liberado 7 dias antes; atrasado 7 dias depois (ambos configuráveis) | Dá folga ao adotante sem esconder o atraso da ONG. |
+| T16 | Conclusão da adoção | Substituída | Virou a decisão do cliente **D17** (a ONG conclui) | — |
+| T17 | Outros pedidos ao aprovar | Substituída | Virou a decisão do cliente **D18** (os outros ficam em espera) | — |
+| T18 | Marcos | Decidido (técnico) | Datas por meses de calendário (1, 6 e 12 meses após a **data de entrega**, D17). Envio liberado 7 dias antes; atrasado 7 dias depois (ambos configuráveis) | Dá folga ao adotante sem esconder o atraso da ONG. |
 | T19 | Situação manual do cão | Decidido (técnico) | A ONG só muda manualmente entre `disponivel` e `tratamento`; `em_adocao` e `adotado` são controlados pelo fluxo de pedido | Evita cão "adotado" sem adoção registrada. |
 | T20 | Denúncia: lista × detalhe | Decidido (técnico) | A lista do fiscal não traz a identidade; o detalhe traz e grava o log | O log passa a significar "abriu a denúncia e viu quem denunciou". |
 | T21 | Status extra de denúncia | Decidido (técnico) | `arquivada` além dos 4 do protótipo | A prefeitura precisa encerrar denúncias improcedentes/falsas sem marcar como "resolvida". |
-| T22 | Status extra de pedido | Decidido (técnico) | `cancelado` (desistência do cidadão) e `concluido` | Fluxo completo sem apagar registros. |
+| T22 | Status extra de pedido | Decidido (técnico) | `cancelado` (desistência do cidadão), `concluido` e `em_espera` (D18) | Fluxo completo sem apagar registros. |
 | T23 | Denúncia no Admin | Decidido (técnico) | O Admin não mostra a identidade do denunciante | Regra "só o fiscal vê". |
 | T24 | Consentimentos | Decidido (técnico) | Versões vigentes no backend (`GET /api/documentos/`); o front envia a versão que mostrou; versão desatualizada é recusada | Prova de qual texto a pessoa aceitou. |
 | T25 | Redefinição de senha | Decidido (técnico) | Incluída (token padrão do Django, por e-mail) | Sem ela, o piloto real trava no primeiro esquecimento. |

@@ -52,26 +52,26 @@ O link do e-mail confirma a conta.
 *Aceite:* geram evento automaticamente: cadastro do cão, vacina aplicada nova, vermífugo atualizado, castração marcada, mudança manual de situação, adoção concluída, acompanhamento entregue. A ONG também pode lançar evento manual (resgate, tratamento etc.).
 
 **RF14 — Situação do cão** [Instituição/Sistema]
-*Aceite:* a ONG só alterna entre `disponivel` e `tratamento`. Primeiro pedido em cão disponível → `em_adocao`. Recusa/cancelamento do último pedido aberto → volta a `disponivel`. Conclusão → `adotado`. Tentativa manual de `em_adocao`/`adotado` → 400.
+*Aceite:* a ONG só alterna entre `disponivel` e `tratamento`. Primeiro pedido em cão disponível → `em_adocao`. Recusa/cancelamento do último pedido aberto (inclusive os `em_espera`) → volta a `disponivel`. Conclusão → `adotado`. Tentativa manual de `em_adocao`/`adotado` → 400.
 
 ### Adoção
 
 **RF15 — Pedido de adoção** [Cidadão]
-*Aceite:* cidadão com `nivel_verificacao` ≥ `fraco` envia moradia, imóvel, quintal, outros animais, motivo, município (ativo), aceite do Termo de Adoção e consentimento da Política de Privacidade nas versões vigentes. Gera protocolo `ADO-AAAA-NNNN`, status `novo`, e consentimentos ligados ao pedido. Cão em tratamento ou adotado → 400. Segundo pedido aberto do mesmo cidadão para o mesmo cão → 400. Cidadão sem verificação → 403. A ONG recebe e-mail.
+*Aceite:* cidadão com `nivel_verificacao` ≥ `fraco` envia moradia, imóvel, quintal, outros animais, motivo, município (ativo), aceite do Termo de Adoção e consentimento da Política de Privacidade nas versões vigentes. Gera protocolo `ADO-AAAA-NNNN`, status `novo` (ou `em_espera` se o cão já tem um pedido `aprovado`, D18), e consentimentos ligados ao pedido. Cão em tratamento ou adotado → 400. Segundo pedido aberto do mesmo cidadão para o mesmo cão → 400. Cidadão sem verificação → 403. A ONG recebe e-mail.
 
 **RF16 — Análise pela ONG** [Instituição]
-*Aceite:* a ONG lista os pedidos dos seus cães com nome, e-mail, telefone e **CPF mascarado** do adotante e pode: marcar `em_analise`; aprovar; recusar (com motivo). Ao aprovar, os outros pedidos abertos do cão viram `recusado`. Só um pedido aprovado por cão. O adotante recebe e-mail a cada decisão.
+*Aceite:* a ONG lista os pedidos dos seus cães com nome, e-mail, telefone e **CPF mascarado** do adotante e pode: marcar `em_analise`; aprovar; recusar (com motivo); desfazer uma aprovação (recusar o `aprovado`). Ao aprovar, os outros pedidos abertos do cão (`novo`/`em_analise`) vão para `em_espera`, não para `recusado` (D18). Se o pedido aprovado for recusado ou o adotante desistir, os `em_espera` voltam para `em_analise` e o painel da ONG mostra um alerta para cada um. Pedido `em_espera` não pode ser aprovado (409). Só um pedido aprovado por cão. O adotante recebe e-mail a cada decisão (inclusive ao entrar e sair da espera).
 
 **RF17 — Meus pedidos** [Cidadão]
-*Aceite:* o cidadão vê apenas os próprios pedidos e o status. Pedido de outro cidadão → 404. Pode cancelar enquanto o pedido estiver aberto (`novo`, `em_analise` ou `aprovado`).
+*Aceite:* o cidadão vê apenas os próprios pedidos e o status. Pedido de outro cidadão → 404. Pedido `em_espera` aparece em "Minha conta" como "Em espera: há outro pedido em andamento para este cão". Pode cancelar enquanto o pedido estiver aberto (`novo`, `em_analise`, `em_espera` ou `aprovado`).
 
-**RF18 — Conclusão da adoção** [Cidadão]
-*Aceite:* com o pedido `aprovado`, o adotante aceita o Termo de Adoção vigente. O pedido vira `concluido`, o cão `adotado` (com `adotado_em`), um evento de adoção entra na linha do tempo e os **3 marcos** de acompanhamento são criados.
+**RF18 — Conclusão da adoção** [Instituição]
+*Aceite:* só um membro da ONG dona do cão conclui, e só pedido `aprovado` (D17). Cidadão → 403; ONG de outro cão → 404; outro status → 409. A ONG informa a `data_entrega` (padrão hoje); data futura ou anterior à aprovação → 400. Se o Termo de Adoção mudou desde o aceite do adotante → 400, e as duas telas (pedidos da ONG e "Minha conta") avisam; o adotante aceita a versão atual em "Minha conta" (`aceitar-termo/`) e a ONG pode concluir. Ao concluir: pedido `concluido` com `data_entrega` e `concluido_por`; cão `adotado` (com `adotado_em`); evento de adoção na linha do tempo; **3 marcos** de acompanhamento criados; pedidos `em_espera` do cão viram `recusado` com motivo "Cão adotado por outra família".
 
 ### Acompanhamento pós-adoção
 
 **RF19 — Marcos automáticos** [Sistema]
-*Aceite:* ao concluir, são criados marcos `mes_1`, `mes_6` e `ano_1` com data prevista = data de conclusão + 1, 6 e 12 meses.
+*Aceite:* ao concluir, são criados marcos `mes_1`, `mes_6` e `ano_1` com data prevista = **data de entrega** + 1, 6 e 12 meses (não a data em que a conclusão foi registrada).
 
 **RF20 — Envio pelo adotante** [Cidadão]
 *Aceite:* o adotante envia relato + pelo menos um arquivo (imagem ≤ 10 MB ou vídeo MP4/MOV/WebM ≤ 50 MB) para um marco seu, a partir de 7 dias antes da data prevista. O marco fica `entregue` e entra evento na linha do tempo. Envio antecipado demais, marco de outra pessoa ou marco já entregue → erro.

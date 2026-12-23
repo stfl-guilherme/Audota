@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Bell, ChevronRight, Inbox, PawPrint, Syringe } from 'lucide-react'
+import { AlertTriangle, Bell, ChevronRight, Inbox, PawPrint, RotateCcw, Syringe } from 'lucide-react'
 import { useSessao } from '../../auth/sessao'
 import { MODO, acompanhamentos, caes, pedidos } from '../../data'
-import type { MarcoAcompanhamento } from '../../domain/types'
+import type { MarcoAcompanhamento, PedidoAdocao } from '../../domain/types'
 import { gerarAlertas, statusVacinas, type Alerta } from '../../lib/regras'
 import { SITUACAO, VACINAS, fmtData } from '../../lib/rotulos'
 import { useDados } from '../../lib/useDados'
 import { Carregando, Mascote, Pill, RetratoCao } from '../../components/visuais'
 
 const ICONE_ALERTA: Record<Alerta['tipo'], typeof Bell> = {
-  vacina_atrasada: Syringe, vacina_proxima: Syringe, vermifugo: AlertTriangle, castracao: PawPrint, pedido_novo: Inbox, pos_adocao: Bell,
+  vacina_atrasada: Syringe, vacina_proxima: Syringe, vermifugo: AlertTriangle, castracao: PawPrint, pedido_novo: Inbox, pos_adocao: Bell, pedido_retornou: RotateCcw,
 }
 
 export function PainelInstituicao() {
@@ -26,7 +26,8 @@ export function PainelInstituicao() {
 
   const novos = peds.filter((p) => p.status === 'novo')
   const alertas = MODO === 'api'
-    ? [...alertasDeAcompanhamento(marcos), ...gerarAlertas(lista, novos).filter((a) => a.tipo !== 'pos_adocao')]
+    ? [...alertasDePedidosDeVolta(peds), ...alertasDeAcompanhamento(marcos),
+       ...gerarAlertas(lista, novos).filter((a) => a.tipo !== 'pos_adocao')]
     : gerarAlertas(lista, novos)
   const kpis = [
     { n: lista.filter((c) => c.situacao !== 'adotado').length, t: 'cães sob cuidado' },
@@ -71,7 +72,7 @@ export function PainelInstituicao() {
               {alertas.map((a, i) => {
                 const Icone = ICONE_ALERTA[a.tipo]
                 const cao = lista.find((c) => c.id === a.caoId)
-                const destino = a.tipo === 'pedido_novo' ? '/instituicao/pedidos'
+                const destino = a.tipo === 'pedido_novo' || a.tipo === 'pedido_retornou' ? '/instituicao/pedidos'
                   : a.tipo === 'pos_adocao' && MODO === 'api' ? '/instituicao/acompanhamentos'
                   : cao ? `/caes/${cao.codigo}` : '#'
                 return (
@@ -119,6 +120,21 @@ export function PainelInstituicao() {
       </div>
     </div>
   )
+}
+
+/**
+ * Pedidos que estavam em espera e voltaram para análise porque a adoção aprovada do mesmo cão
+ * não se concretizou (recusada ou desistência). Some quando a ONG decide o pedido.
+ */
+function alertasDePedidosDeVolta(peds: PedidoAdocao[]): Alerta[] {
+  return peds
+    .filter((p) => p.status === 'em_analise' && p.retornouDaEsperaEm)
+    .map((p) => ({
+      tipo: 'pedido_retornou' as const,
+      gravidade: 'alta' as const,
+      caoId: p.caoId,
+      texto: `${p.cao?.nome ?? 'Cão'}: a adoção aprovada não se concretizou e o pedido de ${p.adotante} voltou para análise`,
+    }))
 }
 
 /**

@@ -207,8 +207,11 @@ export const pedidosHttp: PedidosRepository = {
   async cancelar(id) {
     await mudar('POST', `/pedidos/${id}/cancelar/`, {})
   },
-  async concluir(id, versaoTermo) {
-    await mudar('POST', `/pedidos/${id}/concluir/`, { aceiteTermoAdocao: versaoTermo })
+  async concluir(id, dataEntrega) {
+    await mudar('POST', `/pedidos/${id}/concluir/`, { dataEntrega })
+  },
+  async aceitarTermo(id, versaoTermo) {
+    await mudar('POST', `/pedidos/${id}/aceitar-termo/`, { aceiteTermoAdocao: versaoTermo })
   },
 }
 

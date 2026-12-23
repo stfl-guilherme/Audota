@@ -42,8 +42,8 @@ Legenda da tabela: V = visitante, C = cidadão verificado, I = instituição, F 
 | `POST instituicao/caes/{id}/eventos/` | | | ✔ | | Evento manual |
 | `GET/POST pedidos/` | | ✔ | ✔ (só GET) | | C: os seus; I: dos seus cães |
 | `GET pedidos/{id}/` | | ✔ | ✔ | | |
-| `POST pedidos/{id}/analisar/` · `aprovar/` · `recusar/` | | | ✔ | | |
-| `POST pedidos/{id}/cancelar/` · `concluir/` | | ✔ | | | Só o adotante |
+| `POST pedidos/{id}/analisar/` · `aprovar/` · `recusar/` · `concluir/` | | | ✔ | | Só a ONG dona do cão |
+| `POST pedidos/{id}/cancelar/` · `aceitar-termo/` | | ✔ | | | Só o adotante |
 | `GET acompanhamentos/?situacao=` | | ✔ | ✔ | | C: os seus; I: das suas adoções |
 | `POST acompanhamentos/{id}/entregar/` | | ✔ | | | multipart |
 | `GET acompanhamentos/midias/{id}/arquivo/` | | ✔ | ✔ | | Arquivo privado |
@@ -163,17 +163,22 @@ Campos: `arquivo` (imagem), `posicao` (opcional, padrão `50% 50%`), `principal`
   "id": 4, "protocolo": "ADO-2026-0004", "cao_id": 1, "cao": {"codigo": "CAO-2026-0012", "nome": "Paçoca", "foto": {...}},
   "adotante": "Maria da Silva", "municipio": "São João do Polêsine", "moradia": "casa", "imovel": "proprio",
   "tem_quintal": true, "outros_animais": "...", "motivo": "...", "status": "novo", "motivo_recusa": "",
-  "criado_em": "...", "decidido_em": null, "concluido_em": null
+  "criado_em": "...", "decidido_em": null, "concluido_em": null, "data_entrega": null, "concluido_por": null,
+  "retornou_da_espera_em": null, "versao_termo_aceita": "2026.1", "termo_desatualizado": false
 }
 ```
+- `status`: `novo`, `em_analise`, `em_espera`, `aprovado`, `recusado`, `cancelado`, `concluido`. Se o cão já tem pedido aprovado, o pedido nasce `em_espera`.
+- `termo_desatualizado`: `true` quando o Termo de Adoção mudou depois do aceite (só em pedido aberto). Enquanto for `true`, `concluir/` responde 400.
+- `retornou_da_espera_em`: preenchido quando o pedido saiu da espera e voltou para análise; o painel da ONG mostra alerta enquanto ele estiver `em_analise`.
 Para a ONG, o pedido traz também `adotante_contato: {"nome", "email", "telefone", "cpf_mascarado"}`.
 
 ### Ações
 - `POST pedidos/{id}/analisar/` → `novo` → `em_analise`.
-- `POST pedidos/{id}/aprovar/` → `novo`/`em_analise` → `aprovado` (recusa os outros abertos do cão).
-- `POST pedidos/{id}/recusar/` `{"motivo": "..."}` → de `novo`/`em_analise`/`aprovado` → `recusado`.
-- `POST pedidos/{id}/cancelar/` → adotante desiste (de qualquer status aberto).
-- `POST pedidos/{id}/concluir/` `{"aceite_termo_adocao": "2026.1"}` → `aprovado` → `concluido`; cria os 3 marcos.
+- `POST pedidos/{id}/aprovar/` → `novo`/`em_analise` → `aprovado`. Os outros `novo`/`em_analise` do cão vão para `em_espera`.
+- `POST pedidos/{id}/recusar/` `{"motivo": "..."}` → de `novo`/`em_analise`/`em_espera`/`aprovado` → `recusado`. Recusar o `aprovado` (desfazer a aprovação) devolve os `em_espera` para `em_analise`.
+- `POST pedidos/{id}/cancelar/` → adotante desiste (de qualquer status aberto). Se era o `aprovado`, os `em_espera` voltam para `em_analise`.
+- `POST pedidos/{id}/concluir/` `{"data_entrega": "2026-12-20"}` (opcional; padrão hoje) → **ONG**, `aprovado` → `concluido`. Grava `data_entrega` e `concluido_por`, cria os 3 marcos a partir da data de entrega e recusa os `em_espera` do cão ("Cão adotado por outra família"). Cidadão → 403; ONG de outro cão → 404. 400 → `{"detail": "A data de entrega não pode ser no futuro."}`, `"... anterior à aprovação do pedido."` ou termo desatualizado.
+- `POST pedidos/{id}/aceitar-termo/` `{"aceite_termo_adocao": "2026.2"}` → **adotante**, pedido aberto com termo desatualizado: grava o novo aceite (`Consentimento` com contexto `reaceite`). Versão antiga → 400.
 
 Transição inválida → 409 `{"detail": "Este pedido não pode ser aprovado no status atual (Recusado)."}`.
 
@@ -184,7 +189,7 @@ Transição inválida → 409 `{"detail": "Este pedido não pode ser aprovado no
 [{
   "id": 1, "tipo": "mes_1", "tipo_texto": "1º mês", "previsto_para": "2026-12-06", "abre_em": "2026-11-29",
   "atrasa_em": "2026-12-13", "situacao": "atrasado", "entregue_em": null, "relato": "",
-  "adocao": {"id": 2, "protocolo": "ADO-2026-0002", "concluido_em": "...", "adotante": "Maria da Silva",
+  "adocao": {"id": 2, "protocolo": "ADO-2026-0002", "concluido_em": "...", "data_entrega": "2026-11-06", "adotante": "Maria da Silva",
              "cao": {"id": 10, "codigo": "CAO-2026-0024", "nome": "Bisteca", "foto": {...}}},
   "midias": [{"id": 1, "tipo": "imagem", "url": "/api/acompanhamentos/midias/1/arquivo/", "tamanho_bytes": 123456}]
 }]

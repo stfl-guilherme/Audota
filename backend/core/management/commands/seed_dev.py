@@ -20,8 +20,6 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
-from acompanhamentos.models import MarcoAcompanhamento
-from acompanhamentos.servicos import criar_marcos
 from adocoes import servicos as adocao
 from caes.models import Cao, EventoHistorico, FotoCao
 from caes.servicos import criar_cao, registrar_evento
@@ -240,15 +238,16 @@ class Command(BaseCommand):
                                     municipio=sjp, moradia="casa", imovel="proprio", tem_quintal=True,
                                     outros_animais="Nenhum", motivo="Sempre quis um galguinho para correr no pátio."))
         adocao.aprovar(p, membro)
-        adocao.concluir(p, versao_termo=VERSOES["termo_adocao"])
         quando = agora - timedelta(days=45)
+        # A entrega não pode ser anterior à aprovação: volta a aprovação no tempo antes de concluir.
+        type(p).objects.filter(pk=p.pk).update(decidido_em=quando - timedelta(days=2),
+                                               criado_em=quando - timedelta(days=10))
         p.refresh_from_db()
-        type(p).objects.filter(pk=p.pk).update(concluido_em=quando, criado_em=quando - timedelta(days=10))
+        # A ONG conclui informando a data de entrega; os marcos contam desse dia.
+        adocao.concluir(p, membro, data_entrega=timezone.localdate(quando))
+        type(p).objects.filter(pk=p.pk).update(concluido_em=quando)
         Cao.objects.filter(pk=p.cao_id).update(adotado_em=quando)
         caes["Bisteca"].historico.filter(tipo=EventoHistorico.Tipo.ADOCAO).update(data=quando)
-        MarcoAcompanhamento.objects.filter(adocao=p).delete()
-        p.refresh_from_db()
-        criar_marcos(p)
 
         # Pedido novo para a Paçoca.
         adocao.criar_pedido(adotante=cidadao, cao=caes["Paçoca"], versao_termo=VERSOES["termo_adocao"],

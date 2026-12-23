@@ -17,8 +17,6 @@ Cada item tem a **opção provisória** que foi implementada (sempre a mais simp
 
 | # | Dúvida | Escolha provisória |
 |---|---|---|
-| P10 | Quem registra a **conclusão** da adoção: o adotante (aceitando o termo no celular na retirada) ou a ONG? | O **adotante** conclui, aceitando o Termo de Adoção vigente. Mudar para a ONG é trocar a permissão da ação `concluir`. |
-| P11 | Ao aprovar um pedido, o que fazer com os outros pedidos do mesmo cão? | Recusados automaticamente com motivo "Outro pedido para este cão foi aprovado" (como no protótipo). |
 | P12 | Adotante precisa morar em município **ativo**? Hoje a interface só lista São João do Polêsine. | Sim (regra "a interface lista apenas os municípios ativos"). Pessoas de cidades vizinhas não conseguem pedir. Se quiserem, basta permitir todos os 9 municípios no campo "onde você mora". |
 | P13 | Uma pessoa que é **membro da ONG** e quer adotar ou denunciar como cidadã | Precisa de outra conta (com outro e-mail). Um papel por conta. |
 | P14 | **Devolução** de cão adotado | Fora do piloto: feita pela equipe no Admin (mudar a situação do cão e anotar na linha do tempo). |

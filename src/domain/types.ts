@@ -123,8 +123,8 @@ export interface FotoCao {
   principal: boolean
 }
 
-// 'cancelado' e 'concluido' existem só no fluxo real (modo api). Veja docs/05-fluxos.md.
-export type StatusPedido = 'novo' | 'em_analise' | 'aprovado' | 'recusado' | 'cancelado' | 'concluido'
+// 'em_espera', 'cancelado' e 'concluido' existem só no fluxo real (modo api). Veja docs/05-fluxos.md.
+export type StatusPedido = 'novo' | 'em_analise' | 'em_espera' | 'aprovado' | 'recusado' | 'cancelado' | 'concluido'
 
 export interface PedidoAdocao {
   id: string
@@ -143,6 +143,15 @@ export interface PedidoAdocao {
   motivoRecusa?: string
   decididoEm?: string | null
   concluidoEm?: string | null
+  /** Dia em que a ONG entregou o cão à família; os marcos de acompanhamento contam daqui. */
+  dataEntrega?: string | null
+  /** Nome do membro da ONG que concluiu a adoção. */
+  concluidoPor?: string | null
+  /** Saiu de "em espera" e voltou para análise porque a adoção aprovada não se concretizou. */
+  retornouDaEsperaEm?: string | null
+  versaoTermoAceita?: string | null
+  /** O Termo de Adoção mudou depois do aceite: a ONG só conclui depois do novo aceite do adotante. */
+  termoDesatualizado?: boolean
   cao?: { codigo: string; nome: string; foto?: Cao['foto'] | null }
   /** Contato do adotante, visível só para a ONG. CPF sempre mascarado. */
   adotanteContato?: { nome: string; email: string; telefone: string; cpfMascarado: string }
