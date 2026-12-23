@@ -23,3 +23,35 @@ dist-ssr
 *.sln
 *.sw?
 _zips/
+
+# Ambiente (segredos)
+.env
+backend/.env
+
+# Backend Django
+backend/.venv/
+backend/**/__pycache__/
+*.pyc
+backend/db.sqlite3
+backend/media/
+backend/media_privado/
+backend/staticfiles/
+
+# Regras genéricas (qualquer pasta)
+venv/
+.venv/
+__pycache__/
+media/
+media_privado/
+*.sqlite3
+.env.*
+!.env.example
+
+# Configuração local do Claude Code
+.claude/settings.local.json
+
+# Dumps de banco
+*.dump
+*.sql
+*.sql.gz
+*.backup
