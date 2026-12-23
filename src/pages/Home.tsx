@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, ShieldCheck, Siren } from 'lucide-react'
-import { caes, relatorios } from '../data'
-import { MUNICIPIOS } from '../domain/types'
-import { useDados } from '../lib/useDados'
+import { MODO, caes, relatorios } from '../data'
+import { useDados, useMunicipios } from '../lib/useDados'
 import { CaoCard } from '../components/CaoCard'
 import { Logo } from '../components/Layout'
 import { Mascote, MASCOTE_NOME, type Pose } from '../components/visuais'
@@ -16,8 +15,16 @@ const passos: { pose: Pose; titulo: string; texto: string }[] = [
 
 export function Home() {
   const { dados: lista } = useDados(() => caes.listar(), [])
-  const { dados: historico } = useDados(() => relatorios.adocoesHistoricas(), [])
+  // No modo api os relatórios são só para ONG e fiscal; a Home conta os cães adotados no último
+  // ano a partir da vitrine (informação pública).
+  const { dados: historico } = useDados(async () => {
+    if (MODO === 'local') return relatorios.adocoesHistoricas()
+    const umAnoAtras = Date.now() - 365 * 86_400_000
+    return (await caes.listar({ incluirIndisponiveis: true }))
+      .filter((c) => c.adotadoEm && new Date(c.adotadoEm).getTime() > umAnoAtras)
+  }, [])
   const disponiveis = lista ?? [] // disponíveis + em processo de adoção
+  const MUNICIPIOS = useMunicipios() // no modo api, só os ativos (piloto: São João do Polêsine)
 
   return (
     <>
@@ -53,7 +60,7 @@ export function Home() {
         <div className="card relative grid grid-cols-2 divide-borda md:grid-cols-4 md:divide-x-2">
           {[
             { n: disponiveis.length, t: 'cães esperando um lar' },
-            { n: MUNICIPIOS.length, t: 'municípios atendidos' },
+            { n: MUNICIPIOS.length || '—', t: MUNICIPIOS.length === 1 ? 'município atendido' : 'municípios atendidos' },
             { n: historico?.length ?? '—', t: 'adoções no último ano' },
             { n: '100%', t: 'gratuito, sem fins lucrativos' },
           ].map((x) => (

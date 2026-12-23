@@ -1,5 +1,5 @@
 import type {
-  Convivio, Porte, Situacao, StatusDenuncia, StatusPedido, StatusVacinas, TipoDenuncia,
+  Convivio, Porte, Situacao, SituacaoMarco, StatusDenuncia, StatusPedido, StatusVacinas, TipoDenuncia,
 } from '../domain/types'
 
 export const fmtData = (iso?: string) =>
@@ -31,6 +31,8 @@ export const PEDIDO: Record<StatusPedido, { texto: string; cls: string }> = {
   em_analise: { texto: 'Em análise', cls: 'bg-amarelo-claro text-caramelo-esc' },
   aprovado: { texto: 'Aprovado', cls: 'bg-verde-claro text-verde' },
   recusado: { texto: 'Recusado', cls: 'bg-vermelho-claro text-vermelho' },
+  cancelado: { texto: 'Cancelado', cls: 'bg-borda text-suave' },
+  concluido: { texto: 'Adoção concluída', cls: 'bg-ceu text-tinta' },
 }
 
 export const TIPO_DENUNCIA: Record<TipoDenuncia, string> = {
@@ -46,6 +48,20 @@ export const STATUS_DENUNCIA: Record<StatusDenuncia, { texto: string; cls: strin
   em_analise: { texto: 'Em análise', cls: 'bg-amarelo-claro text-caramelo-esc' },
   vistoria: { texto: 'Vistoria feita', cls: 'bg-ceu text-tinta' },
   resolvida: { texto: 'Resolvida', cls: 'bg-verde-claro text-verde' },
+  arquivada: { texto: 'Arquivada', cls: 'bg-borda text-suave' },
 }
 
 export const ORDEM_DENUNCIA: StatusDenuncia[] = ['recebida', 'em_analise', 'vistoria', 'resolvida']
+
+export const MARCO: Record<SituacaoMarco, { texto: string; cls: string }> = {
+  aguardando: { texto: 'Aguardando', cls: 'bg-borda text-suave' },
+  pendente: { texto: 'Pendente', cls: 'bg-amarelo-claro text-caramelo-esc' },
+  atrasado: { texto: 'Atrasado', cls: 'bg-vermelho-claro text-vermelho' },
+  entregue: { texto: 'Entregue', cls: 'bg-verde-claro text-verde' },
+}
+
+/** Mensagem amigável para qualquer erro (ErroApi do modo api ou erro inesperado). */
+export function mensagemDeErro(e: unknown): string {
+  if (e && typeof e === 'object' && 'mensagem' in e) return String((e as { mensagem: string }).mensagem)
+  return 'Algo deu errado. Tente de novo em instantes.'
+}

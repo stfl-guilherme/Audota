@@ -1,9 +1,12 @@
 // Implementação LOCAL dos repositórios: guarda tudo no localStorage do navegador.
 // Serve para a demonstração. Cada navegador tem a sua cópia dos dados.
-import type { Cao, Denuncia, PedidoAdocao } from '../domain/types'
+import { MUNICIPIOS, type Cao, type Denuncia, type PedidoAdocao } from '../domain/types'
 import { faixaIdade, gerarProtocolo } from '../lib/regras'
-import type {
-  CaesRepository, DenunciasRepository, InstituicoesRepository, PedidosRepository, RelatoriosRepository,
+import {
+  ErroDados,
+  type AcompanhamentosRepository, type AuthRepository, type CaesRepository, type DenunciasRepository,
+  type DocumentosRepository, type InstituicoesRepository, type MunicipiosRepository, type PedidosRepository,
+  type RelatoriosRepository,
 } from './repositories'
 import { adocoesHistoricas, caesSeed, denunciasSeed, instituicoesSeed, pedidosSeed } from './seed'
 
@@ -37,6 +40,16 @@ export function restaurarDemonstracao() {
   gravar(seed())
 }
 
+/** Funcionalidades que só existem no sistema real (modo api). */
+const soNoModoApi = async (): Promise<never> => {
+  throw new ErroDados('Disponível apenas no sistema real (modo api). Esta é a demonstração local.')
+}
+
+/** Instituição da sessão de demonstração (src/auth/sessao.tsx grava em 'audota:sessao'). */
+function instituicaoDaSessao(): string | undefined {
+  try { return JSON.parse(localStorage.getItem('audota:sessao') ?? '{}').instituicaoId } catch { return undefined }
+}
+
 export const caesLocal: CaesRepository = {
   async listar(f = {}) {
     const termo = f.busca?.trim().toLowerCase()
@@ -62,6 +75,16 @@ export const caesLocal: CaesRepository = {
     c.historico.push({ data: agora, tipo: situacao === 'adotado' ? 'adocao' : 'entrada', descricao: nota, responsavel })
     gravar(b)
   },
+  async listarDaInstituicao() {
+    return caesLocal.listar({ instituicaoId: instituicaoDaSessao(), incluirIndisponiveis: true })
+  },
+  async buscarDaInstituicao(codigo) {
+    return caesLocal.buscarPorCodigo(codigo)
+  },
+  salvar: soNoModoApi,
+  enviarFoto: soNoModoApi,
+  removerFoto: soNoModoApi,
+  tornarFotoPrincipal: soNoModoApi,
 }
 
 export const instituicoesLocal: InstituicoesRepository = {
@@ -75,7 +98,7 @@ export const pedidosLocal: PedidosRepository = {
     const ids = f.instituicaoId ? new Set(b.caes.filter((c) => c.instituicaoId === f.instituicaoId).map((c) => c.id)) : null
     return atraso(b.pedidos.filter((p) => !ids || ids.has(p.caoId)).sort((x, y) => y.criadoEm.localeCompare(x.criadoEm)))
   },
-  async criar(novo) {
+  async criar({ aceiteTermoAdocao: _t, aceitePoliticaPrivacidade: _p, ...novo }) {
     const b = ler()
     const seq = 30 + b.pedidos.length + 1
     const pedido: PedidoAdocao = {
@@ -108,13 +131,15 @@ export const pedidosLocal: PedidosRepository = {
     }
     gravar(b)
   },
+  cancelar: soNoModoApi,
+  concluir: soNoModoApi,
 }
 
 export const denunciasLocal: DenunciasRepository = {
   async listar() {
     return atraso([...ler().denuncias].sort((x, y) => y.criadoEm.localeCompare(x.criadoEm)))
   },
-  async criar(nova) {
+  async criar({ arquivos: _a, ...nova }) {
     const b = ler()
     const agora = new Date().toISOString()
     const den: Denuncia = {
@@ -137,8 +162,35 @@ export const denunciasLocal: DenunciasRepository = {
     den.historico.push({ data: new Date().toISOString(), status, nota })
     gravar(b)
   },
+  async detalhar(id) {
+    return atraso(ler().denuncias.find((x) => x.id === id))
+  },
 }
 
 export const relatoriosLocal: RelatoriosRepository = {
   async adocoesHistoricas() { return atraso(adocoesHistoricas) },
+}
+
+export const acompanhamentosLocal: AcompanhamentosRepository = {
+  async listar() { return atraso([]) },
+  entregar: soNoModoApi,
+}
+
+export const municipiosLocal: MunicipiosRepository = {
+  async ativos() { return [...MUNICIPIOS] }, // a demonstração mostra os 9 municípios
+}
+
+export const documentosLocal: DocumentosRepository = {
+  async versoes() { return { termosUso: '2026.1', politicaPrivacidade: '2026.1', termoAdocao: '2026.1' } },
+}
+
+export const authLocal: AuthRepository = {
+  async eu() { return null },
+  entrar: soNoModoApi,
+  sair: async () => {},
+  cadastrar: soNoModoApi,
+  confirmarEmail: soNoModoApi,
+  reenviarConfirmacao: soNoModoApi,
+  esqueciSenha: soNoModoApi,
+  redefinirSenha: soNoModoApi,
 }

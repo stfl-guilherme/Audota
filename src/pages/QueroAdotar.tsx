@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Camera, Check } from 'lucide-react'
 import { PERFIS_DEMO, useSessao } from '../auth/sessao'
-import { caes, pedidos } from '../data'
+import { MODO, caes, pedidos } from '../data'
+import { QueroAdotarApi } from './QueroAdotarApi'
 import { MUNICIPIOS, type Municipio, type PedidoAdocao } from '../domain/types'
 import { useDados } from '../lib/useDados'
 import { Carregando, Mascote, RetratoCao, Vazio } from '../components/visuais'
@@ -17,6 +18,12 @@ const TERMO = [
 
 export function QueroAdotar() {
   const { codigo = '' } = useParams()
+  // No sistema real o fluxo é outro (login de verdade, consentimentos versionados).
+  return MODO === 'api' ? <QueroAdotarApi codigo={codigo} /> : <QueroAdotarDemonstracao codigo={codigo} />
+}
+
+/** Fluxo do protótipo (modo local), com verificação de identidade simulada. */
+function QueroAdotarDemonstracao({ codigo }: { codigo: string }) {
   const { sessao, entrar } = useSessao()
   const { dados: cao, carregando } = useDados(() => caes.buscarPorCodigo(codigo), [codigo])
   const [enviado, setEnviado] = useState<PedidoAdocao | null>(null)
@@ -30,7 +37,7 @@ export function QueroAdotar() {
   if (carregando && !cao) return <Carregando />
   if (!cao) return <div className="mx-auto max-w-xl px-4 py-16"><Vazio titulo="Cão não encontrado" /></div>
 
-  const etapa = enviado ? 3 : sessao.papel === 'adotante' ? 2 : 1
+  const etapa = enviado ? 3 : sessao.papel === 'cidadao' ? 2 : 1
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
@@ -82,8 +89,8 @@ export function QueroAdotar() {
               {sessao.papel !== 'visitante' && <strong className="block pt-2 text-tinta">Você está como {sessao.nome}. Para adotar, entre como adotante.</strong>}
             </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <button className="btn-primario" onClick={() => entrar(PERFIS_DEMO.adotante)}><BadgeCheck size={20} aria-hidden /> Entrar com gov.br</button>
-              <button className="btn-secundario" onClick={() => entrar(PERFIS_DEMO.adotante)}><Camera size={20} aria-hidden /> CPF + selfie</button>
+              <button className="btn-primario" onClick={() => entrar(PERFIS_DEMO.cidadao)}><BadgeCheck size={20} aria-hidden /> Entrar com gov.br</button>
+              <button className="btn-secundario" onClick={() => entrar(PERFIS_DEMO.cidadao)}><Camera size={20} aria-hidden /> CPF + selfie</button>
             </div>
             <p className="mt-3 text-xs font-semibold text-suave">Demonstração: a verificação é simulada. Precisa ter 18 anos ou mais.</p>
           </div>

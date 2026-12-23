@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { MapPin } from 'lucide-react'
-import { denuncias } from '../../data'
+import { Link } from 'react-router-dom'
+import { ChevronRight, MapPin } from 'lucide-react'
+import { MODO, denuncias } from '../../data'
 import { MUNICIPIOS, type Municipio, type StatusDenuncia } from '../../domain/types'
 import { ORDEM_DENUNCIA, STATUS_DENUNCIA, TIPO_DENUNCIA, fmtData } from '../../lib/rotulos'
 import { useDados } from '../../lib/useDados'
@@ -11,6 +12,7 @@ const NOTA_PADRAO: Record<StatusDenuncia, string> = {
   em_analise: 'Fiscalização analisando o caso',
   vistoria: 'Vistoria realizada no local',
   resolvida: 'Caso resolvido',
+  arquivada: 'Denúncia arquivada',
 }
 
 export function DenunciasFiscal() {
@@ -19,7 +21,7 @@ export function DenunciasFiscal() {
   const [so, setSo] = useState<'abertas' | 'todas'>('abertas')
 
   if (!dados) return <Carregando />
-  const lista = dados.filter((d) => (!mun || d.municipio === mun) && (so === 'todas' || d.status !== 'resolvida'))
+  const lista = dados.filter((d) => (!mun || d.municipio === mun) && (so === 'todas' || (d.status !== 'resolvida' && d.status !== 'arquivada')))
   const contagem = ORDEM_DENUNCIA.map((s) => ({ s, n: dados.filter((d) => d.status === s).length }))
 
   return (
@@ -38,7 +40,8 @@ export function DenunciasFiscal() {
       </div>
 
       <div className="card mb-6 flex flex-wrap items-end gap-4 p-4">
-        <div className="min-w-56 flex-1">
+        {/* No sistema real o fiscal só recebe as denúncias do próprio município: o filtro não se aplica. */}
+        <div className={`min-w-56 flex-1 ${MODO === 'api' ? 'hidden' : ''}`}>
           <label className="rotulo" htmlFor="m">Município</label>
           <select id="m" className="campo" value={mun} onChange={(e) => setMun(e.target.value as Municipio | '')}>
             <option value="">Todos os 9 municípios</option>
@@ -69,8 +72,14 @@ export function DenunciasFiscal() {
                 </div>
                 <p className="flex items-center gap-1 font-extrabold"><MapPin size={16} aria-hidden /> {d.municipio} — {d.endereco}{d.referencia ? ` (${d.referencia})` : ''}</p>
                 <p className="font-medium">{d.descricao}</p>
-                <p className="text-sm font-semibold text-suave">Recebida em {fmtData(d.criadoEm)} · {d.anonima ? 'Anônima' : `Denunciante: ${d.denunciante}`}</p>
+                <p className="text-sm font-semibold text-suave">Recebida em {fmtData(d.criadoEm)} · {MODO === 'api' ? 'Identidade de quem denunciou: só no detalhe (acesso registrado)' : d.anonima ? 'Anônima' : `Denunciante: ${d.denunciante}`}</p>
               </div>
+              {MODO === 'api' ? (
+                <div className="flex flex-col justify-center gap-2 rounded-2xl bg-creme p-4">
+                  <Link to={`/fiscal/denuncias/${d.id}`} className="btn-primario">Abrir caso <ChevronRight size={18} aria-hidden /></Link>
+                  <p className="text-xs font-semibold text-suave">Fotos, localização, dados de quem denunciou e atualização do andamento.</p>
+                </div>
+              ) : (
               <div className="flex flex-col gap-2 rounded-2xl bg-creme p-4">
                 <label className="rotulo" htmlFor={`st-${d.id}`}>Atualizar andamento</label>
                 <select id={`st-${d.id}`} className="campo" value={d.status}
@@ -79,6 +88,7 @@ export function DenunciasFiscal() {
                 </select>
                 <p className="text-xs font-semibold text-suave">Se for crime, a fiscalização aciona a polícia. Animal resgatado ganha ficha nova no sistema.</p>
               </div>
+              )}
             </li>
           ))}
         </ul>

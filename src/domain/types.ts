@@ -1,5 +1,7 @@
 // Modelo de domínio do Audota. Espelha a ficha "RH do cão" do documento da ideia.
-// Quando o backend Django existir, estes tipos viram o contrato da API.
+// É o contrato entre as telas e a camada de dados: o modo local (localStorage) e o modo api
+// (Django, src/data/http.ts) devolvem estes mesmos tipos. Campos marcados como opcionais
+// abaixo só existem no modo api (fotos reais, localização da denúncia, acompanhamento...).
 
 export const MUNICIPIOS = [
   'Agudo',
@@ -28,6 +30,7 @@ export interface Pelagem {
 }
 
 export interface Vacina {
+  id?: string
   nome: string
   dose: string
   aplicadaEm?: string  // ISO
@@ -47,7 +50,7 @@ export interface Comportamento {
 
 export interface EventoHistorico {
   data: string
-  tipo: 'resgate' | 'entrada' | 'vacina' | 'castracao' | 'tratamento' | 'adocao' | 'devolucao' | 'acompanhamento'
+  tipo: 'resgate' | 'entrada' | 'vacina' | 'vermifugo' | 'castracao' | 'tratamento' | 'situacao' | 'adocao' | 'devolucao' | 'acompanhamento'
   descricao: string
   responsavel: string
 }
@@ -68,6 +71,8 @@ export interface Cao {
   codigo: string          // CAO-2026-0042
   /** Foto de perfil. `posicao` = object-position CSS para o recorte (card 4:3 e ficha 1:1) não cortar a cabeça. */
   foto?: { arquivo: string; posicao: string }
+  /** Todas as fotos (modo api). A principal também vem em `foto`. */
+  fotos?: FotoCao[]
   nome: string
   sexo: Sexo
   porte: Porte
@@ -96,7 +101,8 @@ export interface Cao {
   deficiencias?: string
   comportamento: Comportamento
   historico: EventoHistorico[]
-  interno: DadosInternos
+  /** Só vem para a instituição dona do cão. Na vitrine pública (modo api) não existe. */
+  interno?: DadosInternos
   cadastradoEm: string
   adotadoEm?: string
 }
@@ -110,7 +116,15 @@ export interface Instituicao {
   telefone: string
 }
 
-export type StatusPedido = 'novo' | 'em_analise' | 'aprovado' | 'recusado'
+export interface FotoCao {
+  id: string
+  arquivo: string
+  posicao: string
+  principal: boolean
+}
+
+// 'cancelado' e 'concluido' existem só no fluxo real (modo api). Veja docs/05-fluxos.md.
+export type StatusPedido = 'novo' | 'em_analise' | 'aprovado' | 'recusado' | 'cancelado' | 'concluido'
 
 export interface PedidoAdocao {
   id: string
@@ -125,10 +139,18 @@ export interface PedidoAdocao {
   motivo: string
   criadoEm: string
   status: StatusPedido
+  // --- só no modo api
+  motivoRecusa?: string
+  decididoEm?: string | null
+  concluidoEm?: string | null
+  cao?: { codigo: string; nome: string; foto?: Cao['foto'] | null }
+  /** Contato do adotante, visível só para a ONG. CPF sempre mascarado. */
+  adotanteContato?: { nome: string; email: string; telefone: string; cpfMascarado: string }
 }
 
 export type TipoDenuncia = 'agressao' | 'abandono' | 'acorrentado' | 'sem_agua_comida' | 'outro'
-export type StatusDenuncia = 'recebida' | 'em_analise' | 'vistoria' | 'resolvida'
+// 'arquivada' (improcedente/falsa) existe só no fluxo real. Veja docs/01-decisoes.md T21.
+export type StatusDenuncia = 'recebida' | 'em_analise' | 'vistoria' | 'resolvida' | 'arquivada'
 
 export interface Denuncia {
   id: string
@@ -143,6 +165,44 @@ export interface Denuncia {
   criadoEm: string
   status: StatusDenuncia
   historico: { data: string; status: StatusDenuncia; nota: string }[]
+  // --- só no modo api (denúncia nunca anônima, com foto e localização)
+  latitude?: string
+  longitude?: string
+  /** URLs das fotos (servidas só para o denunciante e o fiscal). */
+  fotos?: string[]
+  /** Identidade do denunciante: vem SÓ para o fiscal, no detalhe, e o acesso fica registrado. */
+  identidade?: { nome: string; email: string; telefone: string; cpf: string }
 }
 
-export type Papel = 'visitante' | 'adotante' | 'instituicao' | 'fiscal'
+export type SituacaoMarco = 'aguardando' | 'pendente' | 'atrasado' | 'entregue'
+
+/** Marco do acompanhamento pós-adoção (1º mês, 6º mês, 1 ano). Só no modo api. */
+export interface MarcoAcompanhamento {
+  id: string
+  tipo: 'mes_1' | 'mes_6' | 'ano_1'
+  tipoTexto: string
+  previstoPara: string
+  abreEm: string
+  atrasaEm: string
+  situacao: SituacaoMarco
+  entregueEm: string | null
+  relato: string
+  adocao: {
+    id: string
+    protocolo: string
+    concluidoEm: string
+    adotante: string
+    cao: { id: string; codigo: string; nome: string; foto?: Cao['foto'] | null }
+  }
+  midias: { id: string; tipo: 'imagem' | 'video'; url: string; tamanhoBytes: number }[]
+}
+
+/** Versões vigentes dos documentos aceitos (Termos, Privacidade, Termo de Adoção). */
+export interface VersoesDocumentos {
+  termosUso: string
+  politicaPrivacidade: string
+  termoAdocao: string
+}
+
+// 'cidadao' = pessoa com conta (adota e denuncia). No protótipo antigo se chamava 'adotante'.
+export type Papel = 'visitante' | 'cidadao' | 'instituicao' | 'fiscal'

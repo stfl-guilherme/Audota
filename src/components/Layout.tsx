@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { LogOut, Menu, RotateCcw, X } from 'lucide-react'
 import { useSessao } from '../auth/sessao'
-import { restaurarDemonstracao } from '../data'
+import { MODO, restaurarDemonstracao } from '../data'
 import { Mascote } from './visuais'
 
 export function Logo({ grande = false }: { grande?: boolean }) {
@@ -15,10 +15,12 @@ export function Logo({ grande = false }: { grande?: boolean }) {
 
 const linksPorPapel = {
   visitante: [{ to: '/caes', txt: 'Adotar' }, { to: '/denuncia', txt: 'Denunciar' }, { to: '/como-funciona', txt: 'Como funciona' }],
-  adotante: [{ to: '/caes', txt: 'Adotar' }, { to: '/denuncia', txt: 'Denunciar' }, { to: '/como-funciona', txt: 'Como funciona' }],
-  instituicao: [{ to: '/instituicao', txt: 'Painel' }, { to: '/instituicao/pedidos', txt: 'Pedidos' }, { to: '/relatorios', txt: 'Relatórios' }, { to: '/caes', txt: 'Vitrine' }],
+  cidadao: [{ to: '/caes', txt: 'Adotar' }, { to: '/denuncia', txt: 'Denunciar' }, ...(MODO === 'api' ? [{ to: '/minha-conta', txt: 'Minha conta' }] : []), { to: '/como-funciona', txt: 'Como funciona' }],
+  instituicao: [{ to: '/instituicao', txt: 'Painel' }, { to: '/instituicao/pedidos', txt: 'Pedidos' },
+    ...(MODO === 'api' ? [{ to: '/instituicao/acompanhamentos', txt: 'Acompanhamento' }] : []),
+    { to: '/relatorios', txt: 'Relatórios' }, { to: '/caes', txt: 'Vitrine' }],
   fiscal: [{ to: '/fiscal', txt: 'Denúncias' }, { to: '/relatorios', txt: 'Relatórios' }, { to: '/caes', txt: 'Vitrine' }],
-} as const
+} satisfies Record<string, { to: string; txt: string }[]>
 
 export function Layout() {
   const { sessao, sair } = useSessao()
@@ -32,13 +34,19 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <div className="bg-tinta px-4 py-1.5 text-center text-xs font-semibold text-white/85">
-        Protótipo acadêmico · FOIL IV · AMF — dados fictícios.{' '}
-        <button
-          onClick={() => { restaurarDemonstracao(); navigate('/') }}
-          className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-amarelo"
-        >
-          <RotateCcw size={12} aria-hidden /> Restaurar dados da demonstração
-        </button>
+        {MODO === 'api' ? (
+          <>Piloto em São João do Polêsine · versão de testes</>
+        ) : (
+          <>
+            Protótipo acadêmico · FOIL IV · AMF — dados fictícios.{' '}
+            <button
+              onClick={() => { restaurarDemonstracao(); navigate('/') }}
+              className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-amarelo"
+            >
+              <RotateCcw size={12} aria-hidden /> Restaurar dados da demonstração
+            </button>
+          </>
+        )}
       </div>
 
       <header className="sticky top-0 z-30 border-b-2 border-borda bg-creme/90 backdrop-blur">
@@ -61,7 +69,7 @@ export function Layout() {
                   <p className="text-sm font-extrabold">{sessao.nome}</p>
                   <p className="text-xs font-semibold text-suave">{sessao.detalhe}</p>
                 </div>
-                <button onClick={() => { sair(); navigate('/') }} className="btn-secundario px-3 py-2" title="Sair">
+                <button onClick={async () => { await sair(); navigate('/') }} className="btn-secundario px-3 py-2" title="Sair">
                   <LogOut size={18} aria-hidden /><span className="sr-only">Sair</span>
                 </button>
               </>
@@ -77,7 +85,7 @@ export function Layout() {
             {links.map((l) => <NavLink key={l.to} to={l.to} end className={navCls}>{l.txt}</NavLink>)}
             {sessao.papel === 'visitante'
               ? <Link to="/entrar" className="btn-primario mt-2">Entrar</Link>
-              : <button onClick={() => { sair(); navigate('/') }} className="btn-secundario mt-2">Sair ({sessao.nome})</button>}
+              : <button onClick={async () => { await sair(); navigate('/') }} className="btn-secundario mt-2">Sair ({sessao.nome})</button>}
           </nav>
         )}
       </header>
@@ -98,7 +106,13 @@ export function Layout() {
           <div className="text-sm font-semibold text-suave md:text-right">
             <p>App público, gratuito e sem fins lucrativos · Quarta Colônia/RS</p>
             <p>A venda de animais é proibida na plataforma.</p>
-            <p><Link to="/creditos" className="underline underline-offset-2 hover:text-caramelo">Créditos das fotos</Link> · cães e dados fictícios</p>
+            <p>
+              <Link to="/termos" className="underline underline-offset-2 hover:text-caramelo">Termos de Uso</Link>
+              {' · '}<Link to="/privacidade" className="underline underline-offset-2 hover:text-caramelo">Privacidade</Link>
+              {' · '}<Link to="/termo-adocao" className="underline underline-offset-2 hover:text-caramelo">Termo de Adoção</Link>
+              {' · '}<Link to="/creditos" className="underline underline-offset-2 hover:text-caramelo">Créditos das fotos</Link>
+              {MODO === 'local' && ' · cães e dados fictícios'}
+            </p>
             <p>Urgência: <a className="font-bold text-vermelho" href="tel:190">190</a> · Disque-denúncia <a className="font-bold text-vermelho" href="tel:181">181</a></p>
           </div>
         </div>

@@ -4,7 +4,7 @@ import {
   ArrowLeft, Baby, Cat, Dog, Heart, Home as Casa, Lock, MapPin, Syringe, Zap,
 } from 'lucide-react'
 import { useSessao } from '../auth/sessao'
-import { caes, instituicoes } from '../data'
+import { MODO, caes, instituicoes } from '../data'
 import type { Cao } from '../domain/types'
 import { dicasDeCuidado, idadeTexto, statusVacinas } from '../lib/regras'
 import { CONVIVIO, PORTE, SITUACAO, VACINAS, fmtData } from '../lib/rotulos'
@@ -19,6 +19,10 @@ export function Ficha() {
   const { dados: cao, carregando } = useDados(() => caes.buscarPorCodigo(codigo), [codigo])
   const { dados: inst } = useDados(() => (cao ? instituicoes.buscar(cao.instituicaoId) : Promise.resolve(undefined)), [cao?.instituicaoId])
   const [aba, setAba] = useState<Aba>('aparencia')
+  // Dados internos (aba Origem): só vêm se o cão for da instituição logada (a API confere).
+  const ehInstituicao = sessao.papel === 'instituicao'
+  const { dados: completo } = useDados(
+    () => (ehInstituicao ? caes.buscarDaInstituicao(codigo) : Promise.resolve(undefined)), [codigo, ehInstituicao])
 
   if (carregando && !cao) return <Carregando />
   if (!cao) return (
@@ -77,6 +81,7 @@ export function Ficha() {
               <p className="font-bold text-suave">{cao.situacao === 'adotado' ? `${cao.nome} já encontrou um lar 💛` : `${cao.nome} está em tratamento e logo volta para adoção.`}</p>
             )}
             {cao.situacao === 'em_adocao' && <p className="text-sm font-semibold text-suave">Já existe um pedido em análise, mas você ainda pode se candidatar.</p>}
+            {MODO === 'api' && ehDaInstituicao && <Link to={`/instituicao/caes/${cao.codigo}/editar`} className="btn-secundario ml-auto">Editar ficha</Link>}
           </div>
         </div>
       </div>
@@ -96,7 +101,7 @@ export function Ficha() {
         {aba === 'saude' && <AbaSaude cao={cao} />}
         {aba === 'comportamento' && <AbaComportamento cao={cao} />}
         {aba === 'historico' && <AbaHistorico cao={cao} />}
-        {aba === 'origem' && <AbaOrigem cao={cao} liberado={ehDaInstituicao} />}
+        {aba === 'origem' && <AbaOrigem cao={completo ?? cao} liberado={ehDaInstituicao && Boolean((completo ?? cao).interno)} />}
       </div>
     </div>
   )
@@ -274,7 +279,7 @@ function AbaOrigem({ cao, liberado }: { cao: Cao; liberado: boolean }) {
       </div>
     )
   }
-  const i = cao.interno
+  const i = cao.interno!
   const como = { resgatado_na_rua: 'Resgatado na rua', entregue_pelo_tutor: 'Entregue pelo tutor', transferido: 'Transferido de outro abrigo' }[i.comoChegou]
   const estado = { saudavel: 'Saudável', machucado: 'Machucado', desnutrido: 'Desnutrido' }[i.estadoChegada]
   return (

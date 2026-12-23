@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
 import { AlertTriangle, Bell, ChevronRight, Inbox, PawPrint, Syringe } from 'lucide-react'
 import { useSessao } from '../../auth/sessao'
-import { caes, pedidos } from '../../data'
+import { MODO, acompanhamentos, caes, pedidos } from '../../data'
+import type { MarcoAcompanhamento } from '../../domain/types'
 import { gerarAlertas, statusVacinas, type Alerta } from '../../lib/regras'
-import { SITUACAO, VACINAS } from '../../lib/rotulos'
+import { SITUACAO, VACINAS, fmtData } from '../../lib/rotulos'
 import { useDados } from '../../lib/useDados'
 import { Carregando, Mascote, Pill, RetratoCao } from '../../components/visuais'
 
@@ -14,13 +15,19 @@ const ICONE_ALERTA: Record<Alerta['tipo'], typeof Bell> = {
 export function PainelInstituicao() {
   const { sessao } = useSessao()
   const instituicaoId = sessao.instituicaoId!
-  const { dados: lista } = useDados(() => caes.listar({ instituicaoId, incluirIndisponiveis: true }), [instituicaoId])
+  // listarDaInstituicao traz a versão completa (com dados internos, como a baia) só dos cães desta ONG.
+  const { dados: lista } = useDados(() => caes.listarDaInstituicao(), [instituicaoId])
   const { dados: peds } = useDados(() => pedidos.listar({ instituicaoId }), [instituicaoId])
+  // Modo api: marcos reais do acompanhamento pós-adoção. Modo local: não existem (fica a heurística do protótipo).
+  const { dados: marcos } = useDados(
+    () => (MODO === 'api' ? acompanhamentos.listar() : Promise.resolve([] as MarcoAcompanhamento[])), [instituicaoId])
 
-  if (!lista || !peds) return <Carregando />
+  if (!lista || !peds || !marcos) return <Carregando />
 
   const novos = peds.filter((p) => p.status === 'novo')
-  const alertas = gerarAlertas(lista, novos)
+  const alertas = MODO === 'api'
+    ? [...alertasDeAcompanhamento(marcos), ...gerarAlertas(lista, novos).filter((a) => a.tipo !== 'pos_adocao')]
+    : gerarAlertas(lista, novos)
   const kpis = [
     { n: lista.filter((c) => c.situacao !== 'adotado').length, t: 'cães sob cuidado' },
     { n: lista.filter((c) => c.situacao === 'disponivel').length, t: 'disponíveis' },
@@ -64,7 +71,9 @@ export function PainelInstituicao() {
               {alertas.map((a, i) => {
                 const Icone = ICONE_ALERTA[a.tipo]
                 const cao = lista.find((c) => c.id === a.caoId)
-                const destino = a.tipo === 'pedido_novo' ? '/instituicao/pedidos' : cao ? `/caes/${cao.codigo}` : '#'
+                const destino = a.tipo === 'pedido_novo' ? '/instituicao/pedidos'
+                  : a.tipo === 'pos_adocao' && MODO === 'api' ? '/instituicao/acompanhamentos'
+                  : cao ? `/caes/${cao.codigo}` : '#'
                 return (
                   <li key={i}>
                     <Link to={destino} className={`flex items-center gap-3 rounded-2xl px-4 py-3 font-semibold transition hover:brightness-95 ${a.gravidade === 'alta' ? 'bg-vermelho-claro' : 'bg-amarelo-claro'}`}>
@@ -82,18 +91,20 @@ export function PainelInstituicao() {
         <section className="card p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-extrabold">Cães da instituição</h2>
-            <button className="btn-primario py-2 text-sm" disabled title="Fora do escopo da demonstração">+ Cadastrar cão</button>
+            {MODO === 'api'
+              ? <Link to="/instituicao/caes/novo" className="btn-primario py-2 text-sm">+ Cadastrar cão</Link>
+              : <button className="btn-primario py-2 text-sm" disabled title="Disponível no sistema real (modo api)">+ Cadastrar cão</button>}
           </div>
           <ul className="flex flex-col divide-y-2 divide-borda">
             {lista.map((c) => {
               const v = VACINAS[statusVacinas(c.vacinas)]
               return (
                 <li key={c.id}>
-                  <Link to={`/caes/${c.codigo}`} className="flex items-center gap-3 py-3 hover:bg-creme">
+                  <Link to={MODO === 'api' ? `/instituicao/caes/${c.codigo}/editar` : `/caes/${c.codigo}`} className="flex items-center gap-3 py-3 hover:bg-creme">
                     <RetratoCao cao={c} className="h-12 w-12 shrink-0 rounded-xl" />
                     <div className="min-w-0 flex-1">
                       <p className="font-extrabold">{c.nome} <span className="font-mono text-xs font-bold text-suave">{c.codigo}</span></p>
-                      <p className="truncate text-sm text-suave">{c.interno.baia !== '—' ? `Baia ${c.interno.baia} · ` : ''}{c.racaProvavel}</p>
+                      <p className="truncate text-sm text-suave">{c.interno?.baia && c.interno.baia !== '—' ? `Baia ${c.interno.baia} · ` : ''}{c.racaProvavel}</p>
                     </div>
                     <div className="hidden flex-col items-end gap-1 sm:flex">
                       <Pill className={SITUACAO[c.situacao].cls}>{SITUACAO[c.situacao].texto}</Pill>
@@ -108,4 +119,22 @@ export function PainelInstituicao() {
       </div>
     </div>
   )
+}
+
+/**
+ * Alertas do pós-adoção (modo api). Atrasado é urgente: o termo de adoção torna o envio
+ * obrigatório e a ONG precisa cobrar a família. Pendente é só aviso (a janela de envio está aberta).
+ */
+function alertasDeAcompanhamento(marcos: MarcoAcompanhamento[]): Alerta[] {
+  return marcos
+    .filter((m) => m.situacao === 'atrasado' || m.situacao === 'pendente')
+    .sort((a, b) => (a.situacao === b.situacao ? 0 : a.situacao === 'atrasado' ? -1 : 1))
+    .map((m) => ({
+      tipo: 'pos_adocao' as const,
+      gravidade: m.situacao === 'atrasado' ? ('alta' as const) : ('media' as const),
+      caoId: m.adocao.cao.id,
+      texto: m.situacao === 'atrasado'
+        ? `${m.adocao.cao.nome}: acompanhamento do ${m.tipoTexto} atrasado (prazo era ${fmtData(m.atrasaEm)})`
+        : `${m.adocao.cao.nome}: acompanhamento do ${m.tipoTexto} aberto até ${fmtData(m.atrasaEm)}`,
+    }))
 }

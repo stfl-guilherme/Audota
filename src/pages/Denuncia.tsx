@@ -1,12 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Check, ImagePlus, Phone, Search, ShieldAlert } from 'lucide-react'
-import { denuncias } from '../data'
+import { MODO, denuncias } from '../data'
+import { AcompanharDenunciaApi, DenunciaApi } from './DenunciaApi'
 import { MUNICIPIOS, type Denuncia as TDenuncia, type Municipio, type TipoDenuncia } from '../domain/types'
 import { ORDEM_DENUNCIA, STATUS_DENUNCIA, TIPO_DENUNCIA, fmtData } from '../lib/rotulos'
 import { Mascote, Pill, Titulo } from '../components/visuais'
 
 export function Denuncia() {
+  // Sistema real: denúncia identificada, com login, foto e localização (DenunciaApi.tsx).
+  return MODO === 'api' ? <DenunciaApi /> : <DenunciaDemonstracao />
+}
+
+/** Protótipo (modo local): denúncia anônima opcional, sem envio de arquivos. */
+function DenunciaDemonstracao() {
   const [enviada, setEnviada] = useState<TDenuncia | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [fotos, setFotos] = useState<string[]>([])
@@ -122,6 +129,10 @@ export function Denuncia() {
 }
 
 export function AcompanharDenuncia() {
+  return MODO === 'api' ? <AcompanharDenunciaApi /> : <AcompanharDenunciaDemonstracao />
+}
+
+function AcompanharDenunciaDemonstracao() {
   const [params, setParams] = useSearchParams()
   const [texto, setTexto] = useState(params.get('p') ?? '')
   const [res, setRes] = useState<TDenuncia | null | undefined>(undefined)

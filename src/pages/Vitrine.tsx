@@ -1,9 +1,9 @@
 import { useSearchParams } from 'react-router-dom'
 import { Search, X } from 'lucide-react'
 import { caes } from '../data'
-import { MUNICIPIOS, type Municipio, type Porte } from '../domain/types'
+import type { Municipio, Porte } from '../domain/types'
 import type { FaixaIdade } from '../lib/regras'
-import { useDados } from '../lib/useDados'
+import { useDados, useMunicipios } from '../lib/useDados'
 import { CaoCard } from '../components/CaoCard'
 import { Carregando, Titulo, Vazio } from '../components/visuais'
 
@@ -15,6 +15,7 @@ export function Vitrine() {
     municipio: (params.get('municipio') || undefined) as Municipio | undefined,
     busca: params.get('q') || undefined,
   }
+  const municipiosAtivos = useMunicipios()
   const chave = params.toString()
   const { dados, carregando } = useDados(() => caes.listar(filtros), [chave])
 
@@ -58,8 +59,8 @@ export function Vitrine() {
         <div>
           <label htmlFor="municipio" className="rotulo">Cidade</label>
           <select id="municipio" className="campo" value={filtros.municipio ?? ''} onChange={(e) => set('municipio', e.target.value)}>
-            <option value="">Toda a Quarta Colônia</option>
-            {MUNICIPIOS.map((m) => <option key={m} value={m}>{m}</option>)}
+            <option value="">{municipiosAtivos.length > 1 ? 'Toda a Quarta Colônia' : 'Todas'}</option>
+            {municipiosAtivos.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         </div>
         <button className="btn-secundario" onClick={() => setParams({}, { replace: true })} disabled={!temFiltro}>
