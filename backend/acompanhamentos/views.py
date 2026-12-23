@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from adocoes.serializers import resumo_cao
 from contas.models import Usuario
 from contas.permissoes import EhCidadaoOuInstituicao
+from core import midia
 from core.arquivos import classificar_midia
 from core.views import ApiComCsrf
 
@@ -87,6 +88,8 @@ class EntregarView(ApiComCsrf):
             return Response({"arquivos": [f"Envie no máximo {MAX_ARQUIVOS} arquivos por vez."]}, status=400)
         try:
             validados = [(a, classificar_midia(a)) for a in arquivos]
+            # Foto/vídeo do lar revela onde a família mora: sem metadados antes de salvar (docs/06-lgpd.md).
+            validados = [(midia.limpar(a, tipo), tipo) for a, tipo in validados]
         except DjangoValidationError as e:
             return Response({"arquivos": e.messages}, status=400)
         try:

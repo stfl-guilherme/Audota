@@ -1,6 +1,6 @@
 # 07 · Como rodar tudo do zero
 
-Pré-requisitos: **Python 3.12+**, **Node 20+** (npm) e **Docker** com Compose. Nada é instalado globalmente: o Python vive num `venv` dentro de `backend/` e o Node usa o `node_modules` do projeto.
+Pré-requisitos: **Python 3.12+**, **Node 20+** (npm), **Docker** com Compose e **ffmpeg** (traz o `ffprobe`; usado para tirar a localização dos vídeos enviados — no Ubuntu/Debian: `apt install ffmpeg`). Nada é instalado globalmente: o Python vive num `venv` dentro de `backend/` e o Node usa o `node_modules` do projeto.
 
 ## 1. Banco de dados (PostgreSQL no Docker)
 
@@ -27,6 +27,8 @@ cp .env.example .env              # ajuste se quiser; os padrões funcionam
 - API: <http://localhost:8000/api/>
 - Admin: <http://localhost:8000/admin/>
 - E-mails (confirmação, lembretes) aparecem **no terminal** do `runserver` (backend de console).
+- **Fotos e vídeos** perdem os metadados (EXIF/GPS, tags de localização) no upload (`core/midia.py`). Fotos usam o Pillow (já no `requirements.txt`); vídeos usam o **ffmpeg/ffprobe** do sistema. Em desenvolvimento (`EXIGIR_LIMPEZA_VIDEO=False` no `backend/.env`), sem ffmpeg o vídeo é aceito com aviso no log. **HEIC/HEIF não é aceito** (mensagem pede JPG), por isso o `pillow-heif` **não** é dependência.
+- Arquivos enviados antes dessa limpeza: `.venv/bin/python manage.py limpar_metadados_midia --dry-run` (lista) e depois sem `--dry-run` (limpa).
 
 ### Usuários de teste (criados pelo `seed_dev`)
 
@@ -80,4 +82,5 @@ Outros comandos: `npm run build` (gera `dist/`), `npm run lint`. No backend: `.v
 5. `python manage.py collectstatic` para o Admin.
 6. E-mail real: configurar `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend` e as variáveis `EMAIL_*`.
 7. Cron diário do `enviar_lembretes_acompanhamento`.
+9. **ffmpeg** instalado no servidor (ou na imagem Docker) e `EXIGIR_LIMPEZA_VIDEO=True` (padrão quando `DEBUG=False`): sem ffmpeg, todo vídeo de acompanhamento é recusado. Depois do deploy, rode uma vez `manage.py limpar_metadados_midia` para os arquivos antigos.
 8. Para S3 ou similar: instalar `django-storages` e trocar as classes em `STORAGES` (público e privado, este com URLs não públicas).

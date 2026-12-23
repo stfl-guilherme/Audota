@@ -180,7 +180,9 @@ class CaoInstituicaoSerializer(CaoPublicoSerializer):
 
 
 class FotoUploadSerializer(serializers.Serializer):
-    arquivo = serializers.ImageField()
+    # FileField (não ImageField): a validação completa, com mensagens claras (ex.: HEIC), é a de
+    # core.arquivos.validar_imagem, chamada na view antes da limpeza de metadados.
+    arquivo = serializers.FileField()
     posicao = serializers.RegexField(r"^\d{1,3}% \d{1,3}%$", required=False, default="50% 50%")
     principal = serializers.BooleanField(required=False, default=False)
 

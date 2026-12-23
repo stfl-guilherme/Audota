@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from contas.permissoes import EhMembroInstituicao
+from core import midia
 from core.arquivos import validar_imagem
 
 from .models import Cao, FotoCao
@@ -111,6 +112,7 @@ class CaesInstituicaoViewSet(viewsets.ModelViewSet):
         arquivo = s.validated_data["arquivo"]
         try:
             validar_imagem(arquivo)
+            arquivo = midia.limpar(arquivo, "imagem")  # sem EXIF/GPS antes de salvar (docs/06-lgpd.md)
         except DjangoValidationError as e:
             raise ValidationError({"arquivo": e.messages}) from e
         with transaction.atomic():

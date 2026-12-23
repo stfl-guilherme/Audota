@@ -19,6 +19,10 @@ from PIL import Image
 EXTENSOES_IMAGEM = {".jpg", ".jpeg", ".png", ".webp"}
 EXTENSOES_VIDEO = {".mp4", ".mov", ".webm"}
 FORMATOS_PILLOW = {"JPEG", "PNG", "WEBP"}
+# HEIC/HEIF (padrão das fotos de iPhone) não é aceito no piloto: avisamos com uma mensagem clara.
+EXTENSOES_HEIC = {".heic", ".heif"}
+MSG_HEIC = ("Fotos HEIC/HEIF (padrão do iPhone) ainda não são aceitas. Envie em JPG: no iPhone, em "
+            "Ajustes > Câmera > Formatos, escolha \"Mais compatível\", ou exporte a foto como JPG.")
 
 MB = 1024 * 1024
 
@@ -57,6 +61,8 @@ def _assinatura_de_video(cabecalho: bytes) -> bool:
 
 def validar_imagem(arquivo) -> None:
     limite = settings.AUDOTA_UPLOAD_MAX_IMAGEM_MB
+    if _extensao(arquivo) in EXTENSOES_HEIC:
+        raise ValidationError(MSG_HEIC)
     if _extensao(arquivo) not in EXTENSOES_IMAGEM:
         raise ValidationError("Formato de imagem não aceito. Use JPG, PNG ou WebP.")
     if arquivo.size > limite * MB:
@@ -70,6 +76,8 @@ def validar_imagem(arquivo) -> None:
         raise ValidationError("O arquivo não é uma imagem válida.") from exc
     finally:
         arquivo.seek(0)
+    if formato in {"HEIF", "HEIC", "AVIF"}:
+        raise ValidationError(MSG_HEIC)
     if formato not in FORMATOS_PILLOW:
         raise ValidationError("Formato de imagem não aceito. Use JPG, PNG ou WebP.")
 
@@ -90,6 +98,8 @@ def validar_video(arquivo) -> None:
 def classificar_midia(arquivo) -> str:
     """Valida e devolve "imagem" ou "video" (para o acompanhamento, que aceita os dois)."""
     ext = _extensao(arquivo)
+    if ext in EXTENSOES_HEIC:
+        raise ValidationError(MSG_HEIC)
     if ext in EXTENSOES_IMAGEM:
         validar_imagem(arquivo)
         return "imagem"

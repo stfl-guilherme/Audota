@@ -3,6 +3,10 @@ Fábricas de objetos para os TESTES (não usar em produção).
 Criam o mínimo necessário com valores padrão, para cada teste mostrar só o que importa.
 """
 import io
+import os
+import shutil
+import subprocess
+import tempfile
 from datetime import date
 from decimal import Decimal
 
@@ -67,6 +71,30 @@ def imagem(nome="foto.png", formato="PNG", tamanho=(20, 20)):
     return SimpleUploadedFile(nome, buf.getvalue(), content_type=tipo)
 
 
+def video_real(nome="video.mp4", metadados: dict | None = None) -> SimpleUploadedFile | None:
+    """Vídeo de verdade (1 s) feito pelo ffmpeg, opcionalmente com tags (ex.: localização). None sem ffmpeg."""
+    if not shutil.which("ffmpeg"):
+        return None
+    ext = os.path.splitext(nome)[1].lower()
+    with tempfile.TemporaryDirectory() as pasta:
+        saida = os.path.join(pasta, f"v{ext}")
+        codec = ["-c:v", "libvpx"] if ext == ".webm" else ["-c:v", "mpeg4"]
+        tags = []
+        for k, v in (metadados or {}).items():
+            tags += ["-metadata", f"{k}={v}"]
+        extra = ["-movflags", "use_metadata_tags"] if ext in (".mp4", ".mov") else []
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=duration=1:size=32x32:rate=5",
+                        *codec, *tags, *extra, saida], check=True, capture_output=True, timeout=60)
+        with open(saida, "rb") as fh:
+            dados = fh.read()
+    tipo = {".mov": "video/quicktime", ".webm": "video/webm"}.get(ext, "video/mp4")
+    return SimpleUploadedFile(nome, dados, content_type=tipo)
+
+
 def video(nome="video.mp4"):
-    # Cabeçalho mínimo de MP4: 4 bytes de tamanho + "ftyp" + marca.
+    """Vídeo válido para os testes. Com ffmpeg, é um vídeo real (a limpeza de metadados roda de verdade)."""
+    real = video_real(nome)
+    if real:
+        return real
+    # Sem ffmpeg: cabeçalho mínimo de MP4 (4 bytes de tamanho + "ftyp" + marca).
     return SimpleUploadedFile(nome, b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 100, content_type="video/mp4")

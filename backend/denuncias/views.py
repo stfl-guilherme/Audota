@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from contas.models import Usuario
 from contas.permissoes import EhCidadaoOuFiscal
+from core import midia
 from core.arquivos import validar_imagem
 from core.utils import ip_da_requisicao
 from municipios.models import Municipio
@@ -115,6 +116,8 @@ class DenunciasViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewset
         try:
             for f in fotos:
                 validar_imagem(f)
+            # A foto pode revelar onde o denunciante estava: sai sem EXIF/GPS (docs/06-lgpd.md).
+            fotos = [midia.limpar(f, "imagem") for f in fotos]
         except DjangoValidationError as e:
             return Response({"fotos": e.messages}, status=400)
         den = servicos.criar_denuncia(denunciante=request.user, dados=s.validated_data, fotos=fotos)

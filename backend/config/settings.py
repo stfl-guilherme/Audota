@@ -134,6 +134,9 @@ STORAGES = {
 # Limites de upload (docs/PENDENCIAS.md, P01 e P02). Em megabytes.
 AUDOTA_UPLOAD_MAX_IMAGEM_MB = int(os.getenv("AUDOTA_UPLOAD_MAX_IMAGEM_MB", "10"))
 AUDOTA_UPLOAD_MAX_VIDEO_MB = int(os.getenv("AUDOTA_UPLOAD_MAX_VIDEO_MB", "50"))
+# Vídeos: sem ffmpeg ou com falha na remoção de metadados, True REJEITA o envio (produção) e False
+# aceita o original com aviso no log (desenvolvimento). Padrão: True fora do modo DEBUG.
+EXIGIR_LIMPEZA_VIDEO = env_bool("EXIGIR_LIMPEZA_VIDEO", not DEBUG)
 # Arquivos acima disto vão para disco temporário em vez de memória durante o upload.
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 # Teto do corpo da requisição sem contar arquivos (formulários comuns).

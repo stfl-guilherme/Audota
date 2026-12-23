@@ -55,6 +55,7 @@ Legenda: **Decidido (cliente)** = veio do cliente, não reabrir. **Decidido (té
 | T24 | Consentimentos | Decidido (técnico) | Versões vigentes no backend (`GET /api/documentos/`); o front envia a versão que mostrou; versão desatualizada é recusada | Prova de qual texto a pessoa aceitou. |
 | T25 | Redefinição de senha | Decidido (técnico) | Incluída (token padrão do Django, por e-mail) | Sem ela, o piloto real trava no primeiro esquecimento. |
 | T26 | Limite de tentativas | Decidido (técnico) | *Throttling* do DRF em login, cadastro e reenvio de e-mail | Proteção básica contra força bruta. |
+| T27 | Metadados de mídia | Decidido (técnico) | Serviço único `core/midia.py` chamado depois da validação e antes de salvar, nos três uploads. Fotos regravadas pelo Pillow sem metadados; vídeos remuxados pelo ffmpeg sem metadados e conferidos pelo ffprobe. `EXIGIR_LIMPEZA_VIDEO` (padrão `not DEBUG`) | GPS em foto/vídeo revelaria a casa da família e a posição do denunciante (`06-lgpd.md`). |
 
 ## Em aberto
 

@@ -36,12 +36,16 @@ Recomendação: firmar **contrato de operação de dados** (ou termo de coopera�
 - Serializer público dos cães com lista fechada de campos + teste automatizado.
 - Objetos de outra pessoa respondem 404 (não confirmam existência).
 - Consentimento versionado: grava qual versão de cada documento a pessoa aceitou.
+- **Metadados de localização removidos de toda foto e vídeo** antes de salvar (`backend/core/midia.py`), nos três pontos de upload (foto de cão, fotos de denúncia, mídias do acompanhamento). Motivo: a foto do acompanhamento revelaria onde a família mora e a da denúncia, onde o denunciante estava.
+  - Fotos (Pillow): a orientação do EXIF é aplicada nos pixels e a imagem é regravada **sem EXIF (inclusive GPS), XMP, IPTC, comentários nem chunks de texto**; só o perfil de cor ICC fica. JPEG qualidade 90; PNG e WebP sem metadados. HEIC/HEIF é recusado com mensagem explicando como enviar em JPG.
+  - Vídeos (ffmpeg): os streams de vídeo e áudio são copiados sem reencodar e os metadados globais e de cada stream são descartados (inclusive `location` e `com.apple.quicktime.location.ISO6709`); trilhas de dados (ex.: a trilha de metadados do iPhone) não são copiadas. O `ffprobe` confere o resultado: se sobrar tag de localização, o envio é recusado. Em produção (`EXIGIR_LIMPEZA_VIDEO=True`, padrão com `DEBUG=False`) vídeo que não puder ser limpo é recusado; em desenvolvimento é aceito com aviso no log.
+  - Todo arquivo é salvo com nome aleatório (UUID), sem o nome original (que pode conter dados pessoais).
+  - Arquivos antigos: comando `manage.py limpar_metadados_midia` (com `--dry-run`).
 
 ## Pendências jurídicas (a validar com advogado/DPO)
 
 1. Base legal exata da coleta de CPF para denúncia e do compartilhamento da identidade com a prefeitura.
 2. Tabela de temporalidade do município para denúncias.
 3. Fluxo de atendimento aos direitos do titular (acesso, correção, exclusão, portabilidade) — no piloto, por e-mail à equipe, que executa via Admin.
-4. Metadados EXIF (inclusive GPS) das fotos de acompanhamento: hoje são guardados como enviados. Avaliar remoção automática.
-5. Política de backup e onde os dados ficam hospedados (ainda não há servidor de produção).
-6. Imagens de terceiros em fotos/vídeos (familiares, vizinhos) enviadas pelo adotante ou denunciante.
+4. Política de backup e onde os dados ficam hospedados (ainda não há servidor de produção).
+5. Imagens de terceiros em fotos/vídeos (familiares, vizinhos) enviadas pelo adotante ou denunciante.
