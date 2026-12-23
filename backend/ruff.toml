@@ -1,0 +1,9 @@
+# Lint do backend: `.venv/bin/ruff check .`
+# Regras: erros reais (F), estilo básico (E/W), imports ordenados (I), armadilhas comuns (B) e Python moderno (UP).
+# RUF012 (listas em `class Meta`) fica de fora: é o padrão do Django/DRF.
+line-length = 140
+target-version = "py312"
+extend-exclude = ["*/migrations/*", ".venv"]
+
+[lint]
+select = ["E", "W", "F", "I", "B", "UP"]

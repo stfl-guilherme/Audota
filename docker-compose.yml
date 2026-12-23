@@ -1,0 +1,22 @@
+# Banco de dados de DESENVOLVIMENTO do Audota.
+# Uso: cp .env.example .env && docker compose up -d db
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-audota}
+      POSTGRES_USER: ${POSTGRES_USER:-audota}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-audota}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - audota_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-audota} -d ${POSTGRES_DB:-audota}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  audota_pgdata:
